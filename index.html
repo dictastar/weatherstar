@@ -123,9 +123,9 @@ header{display:flex;align-items:center;justify-content:space-between;gap:8px;mar
 .li.on{color:#2b6fd6;font-weight:600}
 .sheetfoot{position:sticky;bottom:-22px;background:#f5f7fb;padding:10px 0 4px}
 /* world */
-.picks{display:flex;gap:10px;overflow-x:auto;padding:2px 2px 8px;margin:0 -2px;scrollbar-width:none}
+.picks{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;padding:2px 0 8px}
 .picks::-webkit-scrollbar{display:none}
-.pick{flex:none;width:138px;background:var(--card);border:1px solid var(--card-b);border-radius:16px;padding:10px 12px;cursor:pointer;backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px)}
+.pick{min-width:0;background:var(--card);border:1px solid var(--card-b);border-radius:16px;padding:10px 12px;cursor:pointer;backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px)}
 .pk-top{display:flex;justify-content:space-between;align-items:center}
 .pk-top b{font-size:16px}
 .pick small{display:block;font-size:12px;color:var(--fg2);margin-top:2px;min-height:16px}
@@ -369,7 +369,7 @@ select,input[type=time]{font-size:16px;padding:8px 10px;border-radius:10px;borde
 <div class="toast" id="toast"></div>
 
 <script>
-const VERSION = 'v1.4';
+const VERSION = 'v1.5';
 const API = 'https://data.weather.gov.hk/weatherAPI/opendata/weather.php?lang=tc&dataType=';
 const $ = s => document.querySelector(s);
 const LS = {

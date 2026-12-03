@@ -1,0 +1,16 @@
+{
+  "name": "天氣星伴 WeatherStar",
+  "short_name": "天氣星伴",
+  "description": "香港天氣：即時天氣、九天預報、天氣警告",
+  "lang": "zh-Hant-HK",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#1f5fc4",
+  "theme_color": "#2b6fd6",
+  "icons": [
+    {"src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png"},
+    {"src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png"},
+    {"src": "icons/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"}
+  ]
+}

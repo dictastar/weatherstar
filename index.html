@@ -21,6 +21,7 @@ body{
   color:var(--fg); background:var(--bg2); -webkit-tap-highlight-color:transparent; overflow-x:hidden;
 }
 #bg{position:fixed;inset:0;z-index:0;background:linear-gradient(180deg,var(--bg1),var(--bg2));transition:background 1.2s}
+#scene{position:fixed;inset:0;z-index:0;pointer-events:none}
 #fx{position:fixed;inset:0;z-index:0;pointer-events:none}
 #flash{position:fixed;inset:0;z-index:1;background:#fff;opacity:0;pointer-events:none}
 .app{position:relative;z-index:2;max-width:560px;margin:0 auto;padding:calc(env(safe-area-inset-top) + 10px) 14px var(--pad-b,150px)}
@@ -139,6 +140,25 @@ header{display:flex;align-items:center;justify-content:space-between;gap:8px;mar
 .cfrow:first-child{border-top:0}
 .cfrow small{display:block;font-size:11.5px;color:#889}
 .cfi{font-size:22px;text-align:center}.cfd{color:#556;font-size:13.5px}.cft{white-space:nowrap}
+/* travel */
+.tcard{background:var(--card);border:1px solid var(--card-b);border-radius:20px;overflow:hidden;margin:12px 0;cursor:pointer;backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px)}
+.timg{position:relative;height:180px;background:linear-gradient(135deg,rgba(255,255,255,.15),rgba(255,255,255,.05)) center/cover no-repeat;display:flex;align-items:center;justify-content:center;font-size:44px}
+.ttag{position:absolute;left:10px;top:10px;background:rgba(0,0,0,.55);color:#fff;font-size:13px;padding:4px 10px;border-radius:12px}
+.tw{position:absolute;right:10px;bottom:10px;background:rgba(0,0,0,.55);color:#fff;font-size:15px;padding:4px 10px;border-radius:12px}
+.tbody{padding:12px 14px 12px}
+.thead{display:flex;justify-content:space-between;align-items:center}
+.thead b{font-size:19px}.thead small{color:var(--fg2);font-size:13px;margin-left:6px}
+.tbody p{font-size:14.5px;line-height:1.65;margin-top:6px}
+.credit{display:inline-block;font-size:11.5px;color:var(--fg2);margin-top:6px}
+.credit.dark{color:#778;margin:4px 2px 10px}
+.bigimg{height:200px;border-radius:14px;background:#dde center/cover no-repeat}
+.ttag2{display:inline-block;background:#e7ecf5;color:#2b4a7a;font-size:13px;padding:4px 10px;border-radius:12px}
+.backbtn{background:#e7ecf5;border:0;border-radius:10px;padding:5px 10px;font-size:14px;color:#2b4a7a;cursor:pointer;margin-right:4px;vertical-align:middle}
+.backbtn[hidden]{display:none}
+.fl2{display:block;font-size:13.5px;color:#556;margin-top:10px}
+.fl2 .search{margin:4px 0 0;font-family:inherit}
+.btn:disabled{opacity:.5;cursor:default}
+.tab{padding:10px 4px;font-size:14px}
 /* bottom: tab bar + ad */
 .bottom{position:fixed;left:0;right:0;bottom:0;z-index:20}
 .tabbar{max-width:560px;margin:0 auto 6px;display:flex;gap:8px;padding:0 14px}
@@ -194,6 +214,7 @@ select,input[type=time]{font-size:16px;padding:8px 10px;border-radius:10px;borde
 </head>
 <body>
 <div id="bg"></div>
+<canvas id="scene"></canvas>
 <canvas id="fx"></canvas>
 <div id="flash"></div>
 
@@ -253,14 +274,20 @@ select,input[type=time]{font-size:16px;padding:8px 10px;border-radius:10px;borde
 
   <main class="page" id="pgWorld" hidden>
     <div class="ptitle">世界天氣</div>
-    <div class="subh" id="picksTitle">✈️ 當季推介</div>
-    <div class="picks" id="picks"></div>
     <div class="subh">我的城市</div>
     <div class="err" id="wErr">暫時未能取得世界天氣資料，請稍後再試。</div>
     <div id="wList"></div>
     <button class="addbtn" id="btnAddCity">＋ 新增城市</button>
     <p class="muted" style="text-align:center;margin-top:6px">按住「≡」上下拖動可調整次序</p>
     <p class="muted" style="text-align:center;margin-top:14px;line-height:1.6">世界各地天氣資料來源：挪威氣象局（MET Norway），CC BY 4.0。<br>世界各地天氣由挪威氣象局預報數據計算，可能與當地實際氣溫有出入。</p>
+  </main>
+
+  <main class="page" id="pgTravel" hidden>
+    <div class="ptitle" id="travelTitle">✈️ 旅遊推介</div>
+    <p class="muted" style="margin:0 2px 8px">按季節隨機推介適合前往的地方</p>
+    <div id="tList"></div>
+    <button class="addbtn" id="btnShuffle">🔀 換一批</button>
+    <p class="muted" style="text-align:center;margin-top:14px;line-height:1.6">天氣資料來源：挪威氣象局（MET Norway）。圖片來源：維基百科。<br>天氣可能與當地實際情況有出入。</p>
   </main>
 
   <div class="foot">
@@ -275,6 +302,7 @@ select,input[type=time]{font-size:16px;padding:8px 10px;border-radius:10px;borde
   <button class="tab on" data-pg="pgMain">☀️ 天氣</button>
   <button class="tab" data-pg="pgDist">🌡️ 分區</button>
   <button class="tab" data-pg="pgWorld">🌍 世界</button>
+  <button class="tab" data-pg="pgTravel">✈️ 旅遊</button>
 </nav>
 <!-- 底部廣告（網頁版為示範） -->
 <div class="adbar" id="adbar">
@@ -346,17 +374,30 @@ select,input[type=time]{font-size:16px;padding:8px 10px;border-radius:10px;borde
 
 <!-- 新增城市 -->
 <div class="mask" id="mCity"><div class="sheet">
-  <h3>新增城市 <button data-close>×</button></h3>
-  <input class="search" id="citySearch" type="search" placeholder="搜尋城市或國家">
+  <h3><span><button class="backbtn" id="cityBack" hidden>‹ 返回</button> 新增城市</span> <button data-close>×</button></h3>
+  <input class="search" id="citySearch" type="search" placeholder="搜尋全世界的城市或國家">
   <div id="cityList"></div>
   <div class="sheetfoot"><button class="btn" id="btnCityDone">完成</button></div>
+</div></div>
+
+<!-- 回報找不到城市 -->
+<div class="mask" id="mReport"><div class="sheet">
+  <h3>回報找不到的城市 <button data-close>×</button></h3>
+  <div class="sec">
+    <p>告訴我們你想加入的城市，我們會考慮在之後的版本加入。</p>
+    <label class="fl2">城市名稱<input class="search" id="rpCity"></label>
+    <label class="fl2">國家／地區（選填）<input class="search" id="rpCountry"></label>
+    <label class="fl2">備註（選填）<textarea class="search" id="rpNote" rows="3"></textarea></label>
+    <button class="btn" id="btnReport">發送</button>
+    <p class="note">按「發送」後會打開你的電郵程式，按發送即可。每部裝置每天只可回報一次。你的電郵地址會被我們看到，只用於回覆是次查詢。</p>
+  </div>
 </div></div>
 
 <!-- 城市預報 -->
 <div class="mask" id="mCityFc"><div class="sheet">
   <h3><span id="cityFcTitle"></span> <button data-close>×</button></h3>
   <div id="cityFc"></div>
-  <p class="note">資料來源：挪威氣象局（MET Norway）。可能與當地實際氣溫有出入。</p>
+  <p class="note">天氣資料來源：挪威氣象局（MET Norway）。可能與當地實際氣溫有出入。</p>
 </div></div>
 
 <!-- 小工具預覽 -->
@@ -369,7 +410,7 @@ select,input[type=time]{font-size:16px;padding:8px 10px;border-radius:10px;borde
 <div class="toast" id="toast"></div>
 
 <script>
-const VERSION = 'v1.5';
+const VERSION = 'v1.6';
 const API = 'https://data.weather.gov.hk/weatherAPI/opendata/weather.php?lang=tc&dataType=';
 const $ = s => document.querySelector(s);
 const LS = {
@@ -408,7 +449,7 @@ function iconFromText(txt){
   if (/霧/.test(txt)) return 83;
   return null;
 }
-const isTempIcon = n => n >= 80 && n <= 93;
+const isTempIcon = n => [80,81,82,90,91,92,93].includes(n); // 83–85 霧／薄霧／煙霞屬天氣狀況
 function dayIcon(d){ const n = +d.ForecastIcon; return isTempIcon(n) ? (iconFromText(d.forecastWeather) ?? n) : n; }
 function nowIcon(){
   const list = (D?.rh?.icon || []).map(Number);
@@ -451,19 +492,140 @@ function applyTheme(t){
 }
 
 /* ---------- 動畫效果 ---------- */
+/* ---------- 維港插畫背景（原創扁平插畫） ---------- */
+const scene = (() => {
+  const cv = $('#scene'), ctx = cv.getContext('2d');
+  let W=0, H=0, dpr=1, theme='partly';
+  const geo = {hy:0, windows:[], lights:[], sky:['#5fb3f5','#bfe3ff'], water:'#2c5f8a', night:false};
+  const hex = h => [1,3,5].map(i => parseInt(h.slice(i,i+2),16));
+  const mix = (a,b,t) => { const A=hex(a), B=hex(b); return '#'+A.map((v,i)=>Math.round(v+(B[i]-v)*t).toString(16).padStart(2,'0')).join(''); };
+  function seeded(seed){ let s = seed; return () => (s = (s*16807) % 2147483647) / 2147483647; }
+  function timeOfDay(){ const h = new Date().getHours(); return h>=7&&h<17 ? 'day' : h>=17&&h<19 ? 'dusk' : h>=5&&h<7 ? 'dawn' : 'night'; }
+  const TOD = {day:['#4fa6ef','#bfe2ff'], dusk:['#3d4b8f','#f2a072'], dawn:['#6f86cc','#ffcaa0'], night:['#081230','#1f2b58']};
+  function weatherClass(t){
+    if (['cloudy','overcast','nightcloud'].includes(t)) return 'cloudy';
+    if (['shower','drizzle','rain','nightrain'].includes(t)) return 'rain';
+    if (['heavy','storm','typhoon'].includes(t)) return 'heavy';
+    if (t==='fog') return 'fog';
+    return 'clear';
+  }
+  function draw(t){
+    theme = t || theme;
+    dpr = Math.min(window.devicePixelRatio||1, 2); W = innerWidth; H = innerHeight;
+    cv.width = W*dpr; cv.height = H*dpr; cv.style.width = W+'px'; cv.style.height = H+'px'; ctx.setTransform(dpr,0,0,dpr,0,0);
+    const tod = timeOfDay(), wc = weatherClass(theme), night = tod==='night';
+    let [top, bot] = TOD[tod];
+    const WM = {cloudy:[night?'#1d2433':'#8e9aa8', .5], rain:[night?'#141a26':'#5f6b79', .65], heavy:[night?'#0b0f18':'#353d4a', .8], fog:[night?'#3a414b':'#c4cbd2', .65]}[wc];
+    if (WM){ top = mix(top, WM[0], WM[1]); bot = mix(bot, WM[0], WM[1]*0.9); }
+    geo.sky = [top, bot]; geo.night = night || wc==='heavy' || (tod==='dusk');
+    const hy = Math.round(H*0.74); geo.hy = hy;
+    // 天空
+    let g = ctx.createLinearGradient(0,0,0,hy); g.addColorStop(0,top); g.addColorStop(1,bot);
+    ctx.fillStyle = g; ctx.fillRect(0,0,W,hy);
+    const rnd = seeded(20261203);
+    // 遠山
+    const farC = mix(bot, night ? '#0a1222' : '#3e5a73', night ? .55 : .45);
+    ctx.fillStyle = farC; ctx.beginPath(); ctx.moveTo(0,hy);
+    for (let x=0; x<=W+40; x+=40){ const y = hy - H*0.13 - Math.sin(x/W*5.3)*H*0.035 - Math.sin(x/W*13.1)*H*0.015; ctx.lineTo(x,y); }
+    ctx.lineTo(W,hy); ctx.fill();
+    // 太平山（近山）
+    const nearC = mix(bot, night ? '#060c18' : '#24384a', night ? .75 : .65);
+    ctx.fillStyle = nearC; ctx.beginPath(); ctx.moveTo(0,hy);
+    for (let x=0; x<=W+20; x+=20){
+      const u = x/W, peak = Math.exp(-((u-0.58)**2)/0.03)*H*0.12 + Math.exp(-((u-0.2)**2)/0.02)*H*0.06;
+      ctx.lineTo(x, hy - H*0.07 - peak - Math.sin(u*31)*H*0.006);
+    }
+    ctx.lineTo(W,hy); ctx.fill();
+    // 高樓
+    const bC = night ? '#0b1120' : mix(bot, '#162334', .72), bC2 = night ? '#111a2e' : mix(bot, '#22344a', .6);
+    const blds = []; let x = -10;
+    while (x < W+20){
+      const u = x/W, w = 14 + rnd()*30;
+      let h = H*(0.035 + rnd()*0.09) * (0.7 + Math.exp(-((u-0.5)**2)/0.08));
+      blds.push({x, w, h, c: rnd()<0.5 ? bC : bC2, back: true}); x += w*0.8;
+    }
+    // 地標式高樓（原創造型）
+    blds.push({x:W*0.40, w:Math.max(22,W*0.045), h:H*0.30, c:bC2, lm:1});
+    blds.push({x:W*0.63, w:Math.max(20,W*0.04), h:H*0.24, c:bC, lm:2});
+    blds.push({x:W*0.80, w:Math.max(18,W*0.035), h:H*0.19, c:bC2, lm:0});
+    x = -5;
+    while (x < W+20){
+      const w = 12 + rnd()*24, h = H*(0.02 + rnd()*0.05);
+      blds.push({x, w, h, c: bC, front:true}); x += w*0.9;
+    }
+    geo.windows = []; geo.lights = [];
+    const drawB = (b, ctx2, yBase, dir, alpha) => {
+      const top = yBase - dir*b.h;
+      ctx2.globalAlpha = alpha; ctx2.fillStyle = b.c;
+      ctx2.beginPath();
+      if (b.lm===1){ // 階梯式頂部
+        const tx = b.x, w = b.w;
+        ctx2.moveTo(tx, yBase); ctx2.lineTo(tx, top+dir*b.h*0.08); ctx2.lineTo(tx+w*0.15, top+dir*b.h*0.08); ctx2.lineTo(tx+w*0.15, top+dir*b.h*0.04);
+        ctx2.lineTo(tx+w*0.3, top+dir*b.h*0.04); ctx2.lineTo(tx+w*0.3, top); ctx2.lineTo(tx+w*0.7, top); ctx2.lineTo(tx+w*0.7, top+dir*b.h*0.04);
+        ctx2.lineTo(tx+w*0.85, top+dir*b.h*0.04); ctx2.lineTo(tx+w*0.85, top+dir*b.h*0.08); ctx2.lineTo(tx+w, top+dir*b.h*0.08); ctx2.lineTo(tx+w, yBase);
+      } else if (b.lm===2){ // 斜面頂部
+        ctx2.moveTo(b.x, yBase); ctx2.lineTo(b.x, top+dir*b.h*0.12); ctx2.lineTo(b.x+b.w*0.5, top); ctx2.lineTo(b.x+b.w, top+dir*b.h*0.06); ctx2.lineTo(b.x+b.w, yBase);
+      } else ctx2.rect(b.x, Math.min(top,yBase), b.w, b.h);
+      ctx2.fill();
+      if (b.lm===1 && dir===1){ ctx2.fillRect(b.x+b.w*0.48, top-H*0.03, 2, H*0.03); geo.lights.push([b.x+b.w*0.48+1, top-H*0.03]); }
+      if (b.lm===2 && dir===1) geo.lights.push([b.x+b.w*0.5, top]);
+      ctx2.globalAlpha = 1;
+    };
+    const order = blds.filter(b=>b.back).concat(blds.filter(b=>b.lm!=null), blds.filter(b=>b.front));
+    for (const b of order){
+      drawB(b, ctx, hy, 1, 1);
+      // 窗戶
+      const cols = Math.max(1, Math.floor(b.w/6)), rows = Math.floor(b.h/7);
+      for (let r=1; r<rows; r++) for (let c=0; c<cols; c++){
+        const wx = b.x + 2 + c*(b.w-3)/cols, wy = hy - b.h + r*7;
+        if (b.lm===1 && wy < hy - b.h*0.92) continue;
+        const v = rnd();
+        if (geo.night){
+          if (v < 0.32){ ctx.fillStyle = v < 0.05 ? 'rgba(170,210,255,.8)' : 'rgba(255,214,140,.85)'; ctx.fillRect(wx, wy, 2.4, 3.2); if (v < 0.02) geo.windows.push([wx,wy]); }
+        } else if (v < 0.35){ ctx.fillStyle = 'rgba(255,255,255,.12)'; ctx.fillRect(wx, wy, 2.4, 3.2); }
+      }
+    }
+    // 海港
+    const wTop = mix(bot, night ? '#04101f' : '#1d4f78', night ? .7 : .55), wBot = mix(wTop, '#020812', .55);
+    g = ctx.createLinearGradient(0,hy,0,H); g.addColorStop(0,wTop); g.addColorStop(1,wBot);
+    ctx.fillStyle = g; ctx.fillRect(0,hy,W,H-hy); geo.water = wTop;
+    // 倒影
+    ctx.save(); ctx.beginPath(); ctx.rect(0,hy,W,H-hy); ctx.clip();
+    ctx.translate(0, hy*2); ctx.scale(1,-1);
+    ctx.globalAlpha = 0.18; ctx.drawImage(cv, 0, (hy - H*0.34)*dpr, W*dpr, H*0.34*dpr, 0, hy - H*0.34, W, H*0.34);
+    ctx.restore(); ctx.globalAlpha = 1;
+    // 海岸線
+    ctx.fillStyle = night ? 'rgba(255,220,150,.35)' : 'rgba(255,255,255,.18)'; ctx.fillRect(0, hy, W, 1.5);
+    // 霧
+    if (wc==='fog'){
+      g = ctx.createLinearGradient(0,H*0.3,0,hy); g.addColorStop(0,'rgba(220,226,232,.2)'); g.addColorStop(.45,'rgba(220,226,232,.85)'); g.addColorStop(1,'rgba(220,226,232,.35)');
+      ctx.fillStyle = g; ctx.fillRect(0,H*0.3,W,hy-H*0.3);
+    }
+    // 令文字更清楚的暗層
+    g = ctx.createLinearGradient(0,0,0,H); g.addColorStop(0,'rgba(0,0,0,.18)'); g.addColorStop(.5,'rgba(0,0,0,.08)'); g.addColorStop(1,'rgba(0,0,0,.25)');
+    ctx.fillStyle = g; ctx.fillRect(0,0,W,H);
+  }
+  addEventListener('resize', () => draw());
+  return { draw, geo };
+})();
+
 const fx = (() => {
   const cv = $('#fx'), ctx = cv.getContext('2d');
-  let W=0, H=0, dpr=1, parts=[], mode='', lastFlash=0, raf=0;
+  let W=0, H=0, dpr=1, parts=[], mode='', lastFlash=0, raf=0, ferry={x:0,dir:1};
   function resize(){ dpr = Math.min(window.devicePixelRatio||1, 2); W = innerWidth; H = innerHeight; cv.width = W*dpr; cv.height = H*dpr; cv.style.width=W+'px'; cv.style.height=H+'px'; ctx.setTransform(dpr,0,0,dpr,0,0); }
   function rnd(a,b){ return a + Math.random()*(b-a); }
   function setup(t){
-    mode = t; parts = [];
+    mode = t; parts = []; scene.draw(t);
     const rainN = {shower:70, drizzle:60, rain:140, nightrain:110, heavy:260, storm:220, typhoon:260}[t] || 0;
     for (let i=0;i<rainN;i++) parts.push({k:'r', x:rnd(0,W), y:rnd(-H,H), l:rnd(10,22), v:rnd(9,16)*(t==='drizzle'?0.6:1)});
     const cloudN = {partly:3, shower:4, cloudy:6, overcast:8, drizzle:6, rain:6, heavy:7, storm:7, nightcloud:6, nightrain:5, fog:0, typhoon:8}[t] || 0;
-    for (let i=0;i<cloudN;i++) parts.push({k:'c', x:rnd(-200,W), y:rnd(0,H*0.45), s:rnd(0.7,1.6), v:rnd(0.08,0.3)*(t==='typhoon'?6:1), a:rnd(0.12,0.3)});
-    if (t==='night' || t==='nightcloud') for (let i=0;i<90;i++) parts.push({k:'s', x:rnd(0,W), y:rnd(0,H*0.7), r:rnd(0.4,1.6), p:rnd(0,6.28)});
+    for (let i=0;i<cloudN;i++) parts.push({k:'c', x:rnd(-200,W), y:rnd(0,H*0.32), s:rnd(0.7,1.6), v:rnd(0.08,0.3)*(t==='typhoon'?6:1), a:rnd(0.12,0.3)});
+    if (t==='night' || t==='nightcloud') for (let i=0;i<90;i++) parts.push({k:'s', x:rnd(0,W), y:rnd(0,H*0.45), r:rnd(0.4,1.6), p:rnd(0,6.28)});
     if (t==='fog') for (let i=0;i<6;i++) parts.push({k:'f', x:rnd(-W,W), y:rnd(H*0.2,H), w:rnd(W*0.8,W*1.6), v:rnd(0.1,0.35)});
+    // 海面波光、漣漪
+    for (let i=0;i<60;i++) parts.push({k:'w', x:rnd(0,W), y:rnd(0,1), l:rnd(6,26), p:rnd(0,6.28)});
+    if (rainN) for (let i=0;i<18;i++) parts.push({k:'rp', x:rnd(0,W), y:rnd(0,1), t:rnd(0,1)});
+    ferry = {x: rnd(-0.2,0.8), dir: Math.random()<0.5 ? 1 : -1};
     if (!raf) loop();
   }
   function cloud(x,y,s,a){
@@ -489,10 +651,43 @@ const fx = (() => {
     }
     if (mode==='night' || mode==='nightcloud'){
       ctx.fillStyle='rgba(255,250,225,0.9)'; ctx.beginPath(); ctx.arc(W*0.82,H*0.1,26,0,6.283); ctx.fill();
-      ctx.fillStyle=getComputedStyle(document.documentElement).getPropertyValue('--bg1'); ctx.beginPath(); ctx.arc(W*0.82+11,H*0.1-7,23,0,6.283); ctx.fill();
+      ctx.fillStyle=scene.geo.sky[0]; ctx.beginPath(); ctx.arc(W*0.82+11,H*0.1-7,23,0,6.283); ctx.fill();
     }
     const wind = mode==='typhoon' ? 6 : (mode==='storm'||mode==='heavy' ? 2.5 : 1);
+    const G = scene.geo, hy = G.hy, wh = H - hy;
+    // 窗燈閃爍、航空燈
+    if (G.night){
+      for (const [x,y] of G.windows){ const a = 0.5 + 0.5*Math.sin(tm*0.7 + x*0.37); ctx.fillStyle = `rgba(255,220,150,${a*0.9})`; ctx.fillRect(x,y,2.4,3.2); }
+      const on = Math.floor(tm*1.2) % 2 === 0;
+      if (on) for (const [x,y] of G.lights){ ctx.fillStyle = 'rgba(255,60,60,.95)'; ctx.beginPath(); ctx.arc(x,y,2,0,6.283); ctx.fill(); }
+    }
+    // 渡輪
+    ferry.x += ferry.dir * 0.00008 * (mode==='typhoon' ? 0 : 1);
+    if (ferry.x > 1.15) ferry.x = -0.15; if (ferry.x < -0.15) ferry.x = 1.15;
+    { const fx_ = ferry.x*W, fy = hy + wh*0.22 + Math.sin(tm*1.5)*1.2, s = Math.max(0.8, W/700);
+      ctx.save(); ctx.translate(fx_, fy); ctx.scale(ferry.dir*s, s);
+      ctx.fillStyle = '#1e5b3c'; ctx.beginPath(); ctx.moveTo(-26,0); ctx.lineTo(26,0); ctx.lineTo(22,6); ctx.lineTo(-22,6); ctx.fill();
+      ctx.fillStyle = G.night ? '#c9d3df' : '#f2f4f6'; ctx.fillRect(-18,-7,36,7);
+      ctx.fillStyle = '#1e5b3c'; ctx.fillRect(-14,-11,28,4);
+      if (G.night){ ctx.fillStyle = 'rgba(255,220,150,.9)'; for (let i=-15;i<16;i+=5) ctx.fillRect(i,-5,2.5,2.5); }
+      ctx.restore();
+      ctx.fillStyle = 'rgba(255,255,255,.18)'; ctx.fillRect(fx_ - ferry.dir*40*s, fy+6*s, 30*s, 1.2);
+    }
     for (const p of parts){
+      if (p.k==='w'){
+        const y = hy + 4 + p.y*wh*0.9, a = (0.12 + 0.18*Math.abs(Math.sin(tm*0.9+p.p))) * (G.night ? 1.3 : 1);
+        const amp = mode==='typhoon' ? 6 : 1;
+        ctx.fillStyle = G.night ? `rgba(255,214,150,${a})` : `rgba(255,255,255,${a})`;
+        ctx.fillRect(p.x + Math.sin(tm*0.6+p.p)*8*amp, y + (amp>1 ? Math.sin(tm*2+p.p)*amp : 0), p.l*(amp>1?2:1), amp>1 ? 2 : 1.2);
+        continue;
+      }
+      if (p.k==='rp'){
+        p.t += 0.02; if (p.t > 1){ p.t = 0; p.x = rnd(0,W); p.y = rnd(0,1); }
+        const y = hy + 8 + p.y*wh*0.85;
+        ctx.strokeStyle = `rgba(220,235,255,${0.5*(1-p.t)})`; ctx.lineWidth = 1;
+        ctx.beginPath(); ctx.ellipse(p.x, y, 2 + p.t*12, 1 + p.t*3, 0, 0, 6.283); ctx.stroke();
+        continue;
+      }
       if (p.k==='s'){ ctx.fillStyle=`rgba(255,255,255,${0.35+0.65*Math.abs(Math.sin(tm*1.3+p.p))})`; ctx.beginPath(); ctx.arc(p.x,p.y,p.r,0,6.283); ctx.fill(); }
       else if (p.k==='c'){ p.x += p.v; if (p.x > W+150) p.x = -260; cloud(p.x,p.y,p.s,p.a); }
       else if (p.k==='f'){ p.x += p.v; if (p.x > W) p.x = -p.w; const g=ctx.createLinearGradient(p.x,0,p.x+p.w,0); g.addColorStop(0,'rgba(255,255,255,0)'); g.addColorStop(.5,'rgba(255,255,255,0.22)'); g.addColorStop(1,'rgba(255,255,255,0)'); ctx.fillStyle=g; ctx.fillRect(p.x,p.y,p.w,70); }
@@ -510,6 +705,7 @@ const fx = (() => {
     }
   }
   addEventListener('resize', ()=>{ resize(); setup(mode); });
+  setInterval(() => { if (!document.hidden) scene.draw(mode); }, 5*60*1000);
   resize();
   return { setup };
 })();
@@ -664,83 +860,194 @@ function aqOf(place){
   return {...best, zh: AQSTN[best.name][0], lv: lv[1], color: lv[2], advice: lv[3]};
 }
 
-// [名稱, 國家／地區, 分組, 緯度, 經度, 時區]
+// [名稱, 國家／地區, 分組, 緯度, 經度, 時區, 國家代碼]
 const CITIES = [
-  ['東京','日本','日本',35.6762,139.6503,'Asia/Tokyo'],['大阪','日本','日本',34.6937,135.5023,'Asia/Tokyo'],['京都','日本','日本',35.0116,135.7681,'Asia/Tokyo'],
-  ['札幌','日本','日本',43.0618,141.3545,'Asia/Tokyo'],['福岡','日本','日本',33.5902,130.4017,'Asia/Tokyo'],['名古屋','日本','日本',35.1815,136.9066,'Asia/Tokyo'],
-  ['沖繩（那霸）','日本','日本',26.2124,127.6809,'Asia/Tokyo'],['函館','日本','日本',41.7687,140.7288,'Asia/Tokyo'],['富良野','日本','日本',43.3420,142.3832,'Asia/Tokyo'],
-  ['首爾','韓國','韓國',37.5665,126.9780,'Asia/Seoul'],['釜山','韓國','韓國',35.1796,129.0756,'Asia/Seoul'],['濟州','韓國','韓國',33.4996,126.5312,'Asia/Seoul'],
-  ['台北','台灣','台灣',25.0330,121.5654,'Asia/Taipei'],['台中','台灣','台灣',24.1477,120.6736,'Asia/Taipei'],['高雄','台灣','台灣',22.6273,120.3014,'Asia/Taipei'],
-  ['花蓮','台灣','台灣',23.9872,121.6015,'Asia/Taipei'],
-  ['澳門','澳門','中國內地及澳門',22.1987,113.5439,'Asia/Macau'],['北京','中國','中國內地及澳門',39.9042,116.4074,'Asia/Shanghai'],
-  ['上海','中國','中國內地及澳門',31.2304,121.4737,'Asia/Shanghai'],['廣州','中國','中國內地及澳門',23.1291,113.2644,'Asia/Shanghai'],
-  ['深圳','中國','中國內地及澳門',22.5431,114.0579,'Asia/Shanghai'],['杭州','中國','中國內地及澳門',30.2741,120.1551,'Asia/Shanghai'],
-  ['成都','中國','中國內地及澳門',30.5728,104.0668,'Asia/Shanghai'],['西安','中國','中國內地及澳門',34.3416,108.9398,'Asia/Shanghai'],
-  ['哈爾濱','中國','中國內地及澳門',45.8038,126.5349,'Asia/Shanghai'],['廈門','中國','中國內地及澳門',24.4798,118.0894,'Asia/Shanghai'],
-  ['桂林','中國','中國內地及澳門',25.2742,110.2900,'Asia/Shanghai'],['昆明','中國','中國內地及澳門',25.0389,102.7183,'Asia/Shanghai'],
-  ['三亞','中國','中國內地及澳門',18.2528,109.5119,'Asia/Shanghai'],
-  ['曼谷','泰國','東南亞',13.7563,100.5018,'Asia/Bangkok'],['清邁','泰國','東南亞',18.7883,98.9853,'Asia/Bangkok'],['布吉','泰國','東南亞',7.8804,98.3923,'Asia/Bangkok'],
-  ['新加坡','新加坡','東南亞',1.3521,103.8198,'Asia/Singapore'],['吉隆坡','馬來西亞','東南亞',3.1390,101.6869,'Asia/Kuala_Lumpur'],
-  ['檳城','馬來西亞','東南亞',5.4141,100.3288,'Asia/Kuala_Lumpur'],['亞庇','馬來西亞','東南亞',5.9804,116.0735,'Asia/Kuching'],
-  ['河內','越南','東南亞',21.0278,105.8342,'Asia/Ho_Chi_Minh'],['胡志明市','越南','東南亞',10.8231,106.6297,'Asia/Ho_Chi_Minh'],
-  ['峴港','越南','東南亞',16.0544,108.2022,'Asia/Ho_Chi_Minh'],['馬尼拉','菲律賓','東南亞',14.5995,120.9842,'Asia/Manila'],
-  ['宿霧','菲律賓','東南亞',10.3157,123.8854,'Asia/Manila'],['長灘島','菲律賓','東南亞',11.9674,121.9248,'Asia/Manila'],
-  ['峇里','印尼','東南亞',-8.6705,115.2126,'Asia/Makassar'],['雅加達','印尼','東南亞',-6.2088,106.8456,'Asia/Jakarta'],
-  ['金邊','柬埔寨','東南亞',11.5564,104.9282,'Asia/Phnom_Penh'],['暹粒','柬埔寨','東南亞',13.3671,103.8448,'Asia/Phnom_Penh'],
-  ['仰光','緬甸','東南亞',16.8409,96.1735,'Asia/Yangon'],
-  ['新德里','印度','南亞',28.6139,77.2090,'Asia/Kolkata'],['孟買','印度','南亞',19.0760,72.8777,'Asia/Kolkata'],
-  ['加德滿都','尼泊爾','南亞',27.7172,85.3240,'Asia/Kathmandu'],['馬爾代夫（馬累）','馬爾代夫','南亞',4.1755,73.5093,'Indian/Maldives'],
-  ['科倫坡','斯里蘭卡','南亞',6.9271,79.8612,'Asia/Colombo'],
-  ['杜拜','阿聯酋','中東及非洲',25.2048,55.2708,'Asia/Dubai'],['多哈','卡塔爾','中東及非洲',25.2854,51.5310,'Asia/Qatar'],
-  ['伊斯坦堡','土耳其','中東及非洲',41.0082,28.9784,'Europe/Istanbul'],['開羅','埃及','中東及非洲',30.0444,31.2357,'Africa/Cairo'],
-  ['馬拉喀什','摩洛哥','中東及非洲',31.6295,-7.9811,'Africa/Casablanca'],['開普敦','南非','中東及非洲',-33.9249,18.4241,'Africa/Johannesburg'],
-  ['約翰內斯堡','南非','中東及非洲',-26.2041,28.0473,'Africa/Johannesburg'],['內羅畢','肯尼亞','中東及非洲',-1.2921,36.8219,'Africa/Nairobi'],
-  ['倫敦','英國','歐洲',51.5074,-0.1278,'Europe/London'],['愛丁堡','英國','歐洲',55.9533,-3.1883,'Europe/London'],
-  ['曼徹斯特','英國','歐洲',53.4808,-2.2426,'Europe/London'],['都柏林','愛爾蘭','歐洲',53.3498,-6.2603,'Europe/Dublin'],
-  ['巴黎','法國','歐洲',48.8566,2.3522,'Europe/Paris'],['尼斯','法國','歐洲',43.7102,7.2620,'Europe/Paris'],
-  ['羅馬','意大利','歐洲',41.9028,12.4964,'Europe/Rome'],['米蘭','意大利','歐洲',45.4642,9.1900,'Europe/Rome'],
-  ['威尼斯','意大利','歐洲',45.4408,12.3155,'Europe/Rome'],['佛羅倫斯','意大利','歐洲',43.7696,11.2558,'Europe/Rome'],
-  ['巴塞隆拿','西班牙','歐洲',41.3851,2.1734,'Europe/Madrid'],['馬德里','西班牙','歐洲',40.4168,-3.7038,'Europe/Madrid'],
-  ['里斯本','葡萄牙','歐洲',38.7223,-9.1393,'Europe/Lisbon'],['阿姆斯特丹','荷蘭','歐洲',52.3676,4.9041,'Europe/Amsterdam'],
-  ['布魯塞爾','比利時','歐洲',50.8503,4.3517,'Europe/Brussels'],['柏林','德國','歐洲',52.5200,13.4050,'Europe/Berlin'],
-  ['慕尼黑','德國','歐洲',48.1351,11.5820,'Europe/Berlin'],['法蘭克福','德國','歐洲',50.1109,8.6821,'Europe/Berlin'],
-  ['蘇黎世','瑞士','歐洲',47.3769,8.5417,'Europe/Zurich'],['因特拉肯','瑞士','歐洲',46.6863,7.8632,'Europe/Zurich'],
-  ['維也納','奧地利','歐洲',48.2082,16.3738,'Europe/Vienna'],['布拉格','捷克','歐洲',50.0755,14.4378,'Europe/Prague'],
-  ['布達佩斯','匈牙利','歐洲',47.4979,19.0402,'Europe/Budapest'],['雅典','希臘','歐洲',37.9838,23.7275,'Europe/Athens'],
-  ['聖托里尼','希臘','歐洲',36.3932,25.4615,'Europe/Athens'],['哥本哈根','丹麥','歐洲',55.6761,12.5683,'Europe/Copenhagen'],
-  ['斯德哥爾摩','瑞典','歐洲',59.3293,18.0686,'Europe/Stockholm'],['奧斯陸','挪威','歐洲',59.9139,10.7522,'Europe/Oslo'],
-  ['赫爾辛基','芬蘭','歐洲',60.1699,24.9384,'Europe/Helsinki'],['羅瓦涅米','芬蘭','歐洲',66.5039,25.7294,'Europe/Helsinki'],
-  ['雷克雅未克','冰島','歐洲',64.1466,-21.9426,'Atlantic/Reykjavik'],['莫斯科','俄羅斯','歐洲',55.7558,37.6173,'Europe/Moscow'],
-  ['紐約','美國','美洲',40.7128,-74.0060,'America/New_York'],['波士頓','美國','美洲',42.3601,-71.0589,'America/New_York'],
-  ['華盛頓','美國','美洲',38.9072,-77.0369,'America/New_York'],['芝加哥','美國','美洲',41.8781,-87.6298,'America/Chicago'],
-  ['洛杉磯','美國','美洲',34.0522,-118.2437,'America/Los_Angeles'],['三藩市','美國','美洲',37.7749,-122.4194,'America/Los_Angeles'],
-  ['西雅圖','美國','美洲',47.6062,-122.3321,'America/Los_Angeles'],['拉斯維加斯','美國','美洲',36.1699,-115.1398,'America/Los_Angeles'],
-  ['檀香山','美國（夏威夷）','美洲',21.3069,-157.8583,'Pacific/Honolulu'],['邁阿密','美國','美洲',25.7617,-80.1918,'America/New_York'],
-  ['奧蘭多','美國','美洲',28.5383,-81.3792,'America/New_York'],['溫哥華','加拿大','美洲',49.2827,-123.1207,'America/Vancouver'],
-  ['多倫多','加拿大','美洲',43.6532,-79.3832,'America/Toronto'],['卡加利','加拿大','美洲',51.0447,-114.0719,'America/Edmonton'],
-  ['班夫','加拿大','美洲',51.1784,-115.5708,'America/Edmonton'],['黃刀鎮','加拿大','美洲',62.4540,-114.3718,'America/Yellowknife'],
-  ['墨西哥城','墨西哥','美洲',19.4326,-99.1332,'America/Mexico_City'],['坎昆','墨西哥','美洲',21.1619,-86.8515,'America/Cancun'],
-  ['里約熱內盧','巴西','美洲',-22.9068,-43.1729,'America/Sao_Paulo'],['布宜諾斯艾利斯','阿根廷','美洲',-34.6037,-58.3816,'America/Argentina/Buenos_Aires'],
-  ['利馬','秘魯','美洲',-12.0464,-77.0428,'America/Lima'],
-  ['悉尼','澳洲','大洋洲',-33.8688,151.2093,'Australia/Sydney'],['墨爾本','澳洲','大洋洲',-37.8136,144.9631,'Australia/Melbourne'],
-  ['布里斯本','澳洲','大洋洲',-27.4698,153.0251,'Australia/Brisbane'],['黃金海岸','澳洲','大洋洲',-28.0167,153.4000,'Australia/Brisbane'],
-  ['珀斯','澳洲','大洋洲',-31.9505,115.8605,'Australia/Perth'],['凱恩斯','澳洲','大洋洲',-16.9186,145.7781,'Australia/Brisbane'],
-  ['奧克蘭','新西蘭','大洋洲',-36.8485,174.7633,'Pacific/Auckland'],['皇后鎮','新西蘭','大洋洲',-45.0312,168.6626,'Pacific/Auckland'],
-  ['基督城','新西蘭','大洋洲',-43.5321,172.6362,'Pacific/Auckland'],['關島','美國（關島）','大洋洲',13.4443,144.7937,'Pacific/Guam'],
-  ['塞班','美國（北馬里亞納）','大洋洲',15.1850,145.7467,'Pacific/Saipan'],['斐濟（楠迪）','斐濟','大洋洲',-17.7765,177.4356,'Pacific/Fiji']
+  ['東京','日本','日本',35.6762,139.6503,'Asia/Tokyo','JP'],['大阪','日本','日本',34.6937,135.5023,'Asia/Tokyo','JP'],['京都','日本','日本',35.0116,135.7681,'Asia/Tokyo','JP'],
+  ['札幌','日本','日本',43.0618,141.3545,'Asia/Tokyo','JP'],['福岡','日本','日本',33.5902,130.4017,'Asia/Tokyo','JP'],['名古屋','日本','日本',35.1815,136.9066,'Asia/Tokyo','JP'],
+  ['沖繩（那霸）','日本','日本',26.2124,127.6809,'Asia/Tokyo','JP'],['函館','日本','日本',41.7687,140.7288,'Asia/Tokyo','JP'],['富良野','日本','日本',43.3420,142.3832,'Asia/Tokyo','JP'],
+  ['首爾','韓國','韓國',37.5665,126.9780,'Asia/Seoul','KR'],['釜山','韓國','韓國',35.1796,129.0756,'Asia/Seoul','KR'],['濟州','韓國','韓國',33.4996,126.5312,'Asia/Seoul','KR'],
+  ['台北','台灣','台灣',25.0330,121.5654,'Asia/Taipei','TW'],['台中','台灣','台灣',24.1477,120.6736,'Asia/Taipei','TW'],['高雄','台灣','台灣',22.6273,120.3014,'Asia/Taipei','TW'],
+  ['花蓮','台灣','台灣',23.9872,121.6015,'Asia/Taipei','TW'],
+  ['澳門','澳門','中國內地及澳門',22.1987,113.5439,'Asia/Macau','MO'],['北京','中國','中國內地及澳門',39.9042,116.4074,'Asia/Shanghai','CN'],
+  ['上海','中國','中國內地及澳門',31.2304,121.4737,'Asia/Shanghai','CN'],['廣州','中國','中國內地及澳門',23.1291,113.2644,'Asia/Shanghai','CN'],
+  ['深圳','中國','中國內地及澳門',22.5431,114.0579,'Asia/Shanghai','CN'],['杭州','中國','中國內地及澳門',30.2741,120.1551,'Asia/Shanghai','CN'],
+  ['成都','中國','中國內地及澳門',30.5728,104.0668,'Asia/Shanghai','CN'],['西安','中國','中國內地及澳門',34.3416,108.9398,'Asia/Shanghai','CN'],
+  ['哈爾濱','中國','中國內地及澳門',45.8038,126.5349,'Asia/Shanghai','CN'],['廈門','中國','中國內地及澳門',24.4798,118.0894,'Asia/Shanghai','CN'],
+  ['桂林','中國','中國內地及澳門',25.2742,110.2900,'Asia/Shanghai','CN'],['昆明','中國','中國內地及澳門',25.0389,102.7183,'Asia/Shanghai','CN'],
+  ['三亞','中國','中國內地及澳門',18.2528,109.5119,'Asia/Shanghai','CN'],
+  ['曼谷','泰國','東南亞',13.7563,100.5018,'Asia/Bangkok','TH'],['清邁','泰國','東南亞',18.7883,98.9853,'Asia/Bangkok','TH'],['布吉','泰國','東南亞',7.8804,98.3923,'Asia/Bangkok','TH'],
+  ['新加坡','新加坡','東南亞',1.3521,103.8198,'Asia/Singapore','SG'],['吉隆坡','馬來西亞','東南亞',3.1390,101.6869,'Asia/Kuala_Lumpur','MY'],
+  ['檳城','馬來西亞','東南亞',5.4141,100.3288,'Asia/Kuala_Lumpur','MY'],['亞庇','馬來西亞','東南亞',5.9804,116.0735,'Asia/Kuching','MY'],
+  ['河內','越南','東南亞',21.0278,105.8342,'Asia/Ho_Chi_Minh','VN'],['胡志明市','越南','東南亞',10.8231,106.6297,'Asia/Ho_Chi_Minh','VN'],
+  ['峴港','越南','東南亞',16.0544,108.2022,'Asia/Ho_Chi_Minh','VN'],['馬尼拉','菲律賓','東南亞',14.5995,120.9842,'Asia/Manila','PH'],
+  ['宿霧','菲律賓','東南亞',10.3157,123.8854,'Asia/Manila','PH'],['長灘島','菲律賓','東南亞',11.9674,121.9248,'Asia/Manila','PH'],
+  ['峇里','印尼','東南亞',-8.6705,115.2126,'Asia/Makassar','ID'],['雅加達','印尼','東南亞',-6.2088,106.8456,'Asia/Jakarta','ID'],
+  ['金邊','柬埔寨','東南亞',11.5564,104.9282,'Asia/Phnom_Penh','KH'],['暹粒','柬埔寨','東南亞',13.3671,103.8448,'Asia/Phnom_Penh','KH'],
+  ['仰光','緬甸','東南亞',16.8409,96.1735,'Asia/Yangon','MM'],
+  ['新德里','印度','南亞',28.6139,77.2090,'Asia/Kolkata','IN'],['孟買','印度','南亞',19.0760,72.8777,'Asia/Kolkata','IN'],
+  ['加德滿都','尼泊爾','南亞',27.7172,85.3240,'Asia/Kathmandu','NP'],['馬爾代夫（馬累）','馬爾代夫','南亞',4.1755,73.5093,'Indian/Maldives','MV'],
+  ['科倫坡','斯里蘭卡','南亞',6.9271,79.8612,'Asia/Colombo','LK'],
+  ['杜拜','阿聯酋','中東及非洲',25.2048,55.2708,'Asia/Dubai','AE'],['多哈','卡塔爾','中東及非洲',25.2854,51.5310,'Asia/Qatar','QA'],
+  ['伊斯坦堡','土耳其','中東及非洲',41.0082,28.9784,'Europe/Istanbul','TR'],['開羅','埃及','中東及非洲',30.0444,31.2357,'Africa/Cairo','EG'],
+  ['馬拉喀什','摩洛哥','中東及非洲',31.6295,-7.9811,'Africa/Casablanca','MA'],['開普敦','南非','中東及非洲',-33.9249,18.4241,'Africa/Johannesburg','ZA'],
+  ['約翰內斯堡','南非','中東及非洲',-26.2041,28.0473,'Africa/Johannesburg','ZA'],['內羅畢','肯尼亞','中東及非洲',-1.2921,36.8219,'Africa/Nairobi','KE'],
+  ['倫敦','英國','歐洲',51.5074,-0.1278,'Europe/London','GB'],['愛丁堡','英國','歐洲',55.9533,-3.1883,'Europe/London','GB'],
+  ['曼徹斯特','英國','歐洲',53.4808,-2.2426,'Europe/London','GB'],['都柏林','愛爾蘭','歐洲',53.3498,-6.2603,'Europe/Dublin','IE'],
+  ['巴黎','法國','歐洲',48.8566,2.3522,'Europe/Paris','FR'],['尼斯','法國','歐洲',43.7102,7.2620,'Europe/Paris','FR'],
+  ['羅馬','意大利','歐洲',41.9028,12.4964,'Europe/Rome','IT'],['米蘭','意大利','歐洲',45.4642,9.1900,'Europe/Rome','IT'],
+  ['威尼斯','意大利','歐洲',45.4408,12.3155,'Europe/Rome','IT'],['佛羅倫斯','意大利','歐洲',43.7696,11.2558,'Europe/Rome','IT'],
+  ['巴塞隆拿','西班牙','歐洲',41.3851,2.1734,'Europe/Madrid','ES'],['馬德里','西班牙','歐洲',40.4168,-3.7038,'Europe/Madrid','ES'],
+  ['里斯本','葡萄牙','歐洲',38.7223,-9.1393,'Europe/Lisbon','PT'],['阿姆斯特丹','荷蘭','歐洲',52.3676,4.9041,'Europe/Amsterdam','NL'],
+  ['布魯塞爾','比利時','歐洲',50.8503,4.3517,'Europe/Brussels','BE'],['柏林','德國','歐洲',52.5200,13.4050,'Europe/Berlin','DE'],
+  ['慕尼黑','德國','歐洲',48.1351,11.5820,'Europe/Berlin','DE'],['法蘭克福','德國','歐洲',50.1109,8.6821,'Europe/Berlin','DE'],
+  ['蘇黎世','瑞士','歐洲',47.3769,8.5417,'Europe/Zurich','CH'],['因特拉肯','瑞士','歐洲',46.6863,7.8632,'Europe/Zurich','CH'],
+  ['維也納','奧地利','歐洲',48.2082,16.3738,'Europe/Vienna','AT'],['布拉格','捷克','歐洲',50.0755,14.4378,'Europe/Prague','CZ'],
+  ['布達佩斯','匈牙利','歐洲',47.4979,19.0402,'Europe/Budapest','HU'],['雅典','希臘','歐洲',37.9838,23.7275,'Europe/Athens','GR'],
+  ['聖托里尼','希臘','歐洲',36.3932,25.4615,'Europe/Athens','GR'],['哥本哈根','丹麥','歐洲',55.6761,12.5683,'Europe/Copenhagen','DK'],
+  ['斯德哥爾摩','瑞典','歐洲',59.3293,18.0686,'Europe/Stockholm','SE'],['奧斯陸','挪威','歐洲',59.9139,10.7522,'Europe/Oslo','NO'],
+  ['赫爾辛基','芬蘭','歐洲',60.1699,24.9384,'Europe/Helsinki','FI'],['羅瓦涅米','芬蘭','歐洲',66.5039,25.7294,'Europe/Helsinki','FI'],
+  ['雷克雅未克','冰島','歐洲',64.1466,-21.9426,'Atlantic/Reykjavik','IS'],['莫斯科','俄羅斯','歐洲',55.7558,37.6173,'Europe/Moscow','RU'],
+  ['紐約','美國','美洲',40.7128,-74.0060,'America/New_York','US'],['波士頓','美國','美洲',42.3601,-71.0589,'America/New_York','US'],
+  ['華盛頓','美國','美洲',38.9072,-77.0369,'America/New_York','US'],['芝加哥','美國','美洲',41.8781,-87.6298,'America/Chicago','US'],
+  ['洛杉磯','美國','美洲',34.0522,-118.2437,'America/Los_Angeles','US'],['三藩市','美國','美洲',37.7749,-122.4194,'America/Los_Angeles','US'],
+  ['西雅圖','美國','美洲',47.6062,-122.3321,'America/Los_Angeles','US'],['拉斯維加斯','美國','美洲',36.1699,-115.1398,'America/Los_Angeles','US'],
+  ['檀香山','美國（夏威夷）','美洲',21.3069,-157.8583,'Pacific/Honolulu','US'],['邁阿密','美國','美洲',25.7617,-80.1918,'America/New_York','US'],
+  ['奧蘭多','美國','美洲',28.5383,-81.3792,'America/New_York','US'],['溫哥華','加拿大','美洲',49.2827,-123.1207,'America/Vancouver','CA'],
+  ['多倫多','加拿大','美洲',43.6532,-79.3832,'America/Toronto','CA'],['卡加利','加拿大','美洲',51.0447,-114.0719,'America/Edmonton','CA'],
+  ['班夫','加拿大','美洲',51.1784,-115.5708,'America/Edmonton','CA'],['黃刀鎮','加拿大','美洲',62.4540,-114.3718,'America/Yellowknife','CA'],
+  ['墨西哥城','墨西哥','美洲',19.4326,-99.1332,'America/Mexico_City','MX'],['坎昆','墨西哥','美洲',21.1619,-86.8515,'America/Cancun','MX'],
+  ['里約熱內盧','巴西','美洲',-22.9068,-43.1729,'America/Sao_Paulo','BR'],['布宜諾斯艾利斯','阿根廷','美洲',-34.6037,-58.3816,'America/Argentina/Buenos_Aires','AR'],
+  ['利馬','秘魯','美洲',-12.0464,-77.0428,'America/Lima','PE'],
+  ['悉尼','澳洲','大洋洲',-33.8688,151.2093,'Australia/Sydney','AU'],['墨爾本','澳洲','大洋洲',-37.8136,144.9631,'Australia/Melbourne','AU'],
+  ['布里斯本','澳洲','大洋洲',-27.4698,153.0251,'Australia/Brisbane','AU'],['黃金海岸','澳洲','大洋洲',-28.0167,153.4000,'Australia/Brisbane','AU'],
+  ['珀斯','澳洲','大洋洲',-31.9505,115.8605,'Australia/Perth','AU'],['凱恩斯','澳洲','大洋洲',-16.9186,145.7781,'Australia/Brisbane','AU'],
+  ['奧克蘭','新西蘭','大洋洲',-36.8485,174.7633,'Pacific/Auckland','NZ'],['皇后鎮','新西蘭','大洋洲',-45.0312,168.6626,'Pacific/Auckland','NZ'],
+  ['基督城','新西蘭','大洋洲',-43.5321,172.6362,'Pacific/Auckland','NZ'],['關島','美國（關島）','大洋洲',13.4443,144.7937,'Pacific/Guam','GU'],
+  ['塞班','美國（北馬里亞納）','大洋洲',15.1850,145.7467,'Pacific/Saipan','MP'],['斐濟（楠迪）','斐濟','大洋洲',-17.7765,177.4356,'Pacific/Fiji','FJ'],
+  ['仙台','日本','日本',38.2682,140.8694,'Asia/Tokyo','JP'],['青森','日本','日本',40.8244,140.7400,'Asia/Tokyo','JP'],['弘前','日本','日本',40.6031,140.4641,'Asia/Tokyo','JP'],
+  ['橫濱','日本','日本',35.4437,139.6380,'Asia/Tokyo','JP'],['箱根','日本','日本',35.2324,139.1069,'Asia/Tokyo','JP'],['輕井澤','日本','日本',36.3484,138.5966,'Asia/Tokyo','JP'],
+  ['金澤','日本','日本',36.5613,136.6562,'Asia/Tokyo','JP'],['高山','日本','日本',36.1461,137.2522,'Asia/Tokyo','JP'],['松本','日本','日本',36.2380,137.9720,'Asia/Tokyo','JP'],
+  ['神戶','日本','日本',34.6901,135.1955,'Asia/Tokyo','JP'],['奈良','日本','日本',34.6851,135.8048,'Asia/Tokyo','JP'],['廣島','日本','日本',34.3853,132.4553,'Asia/Tokyo','JP'],
+  ['岡山','日本','日本',34.6551,133.9195,'Asia/Tokyo','JP'],['高松','日本','日本',34.3428,134.0466,'Asia/Tokyo','JP'],['長崎','日本','日本',32.7503,129.8779,'Asia/Tokyo','JP'],
+  ['熊本','日本','日本',32.8031,130.7079,'Asia/Tokyo','JP'],['鹿兒島','日本','日本',31.5966,130.5571,'Asia/Tokyo','JP'],['由布院','日本','日本',33.2627,131.3560,'Asia/Tokyo','JP'],
+  ['別府','日本','日本',33.2846,131.4914,'Asia/Tokyo','JP'],['旭川','日本','日本',43.7706,142.3650,'Asia/Tokyo','JP'],['小樽','日本','日本',43.1907,140.9947,'Asia/Tokyo','JP'],
+  ['二世谷','日本','日本',42.8048,140.6874,'Asia/Tokyo','JP'],['石垣島','日本','日本',24.3448,124.1572,'Asia/Tokyo','JP'],
+  ['江陵','韓國','韓國',37.7519,128.8761,'Asia/Seoul','KR'],['大邱','韓國','韓國',35.8714,128.6014,'Asia/Seoul','KR'],
+  ['台南','台灣','台灣',22.9999,120.2270,'Asia/Taipei','TW'],['宜蘭','台灣','台灣',24.7021,121.7378,'Asia/Taipei','TW'],
+  ['芭堤雅','泰國','東南亞',12.9236,100.8825,'Asia/Bangkok','TH'],['蘭卡威','馬來西亞','東南亞',6.3500,99.8000,'Asia/Kuala_Lumpur','MY'],
+  ['富國島','越南','東南亞',10.2899,103.9840,'Asia/Ho_Chi_Minh','VN'],['芽莊','越南','東南亞',12.2388,109.1967,'Asia/Ho_Chi_Minh','VN'],
+  ['長沙','中國','中國內地及澳門',28.2282,112.9388,'Asia/Shanghai','CN'],['重慶','中國','中國內地及澳門',29.5630,106.5516,'Asia/Shanghai','CN'],
+  ['南京','中國','中國內地及澳門',32.0603,118.7969,'Asia/Shanghai','CN'],['蘇州','中國','中國內地及澳門',31.2989,120.5853,'Asia/Shanghai','CN'],
+  ['青島','中國','中國內地及澳門',36.0671,120.3826,'Asia/Shanghai','CN'],['張家界','中國','中國內地及澳門',29.1170,110.4792,'Asia/Shanghai','CN'],
+  ['麗江','中國','中國內地及澳門',26.8721,100.2299,'Asia/Shanghai','CN'],['珠海','中國','中國內地及澳門',22.2710,113.5767,'Asia/Shanghai','CN'],
+  ['斯特拉斯堡','法國','歐洲',48.5734,7.7521,'Europe/Paris','FR'],['薩爾斯堡','奧地利','歐洲',47.8095,13.0550,'Europe/Vienna','AT'],
+  ['琉森','瑞士','歐洲',47.0502,8.3093,'Europe/Zurich','CH'],['采爾馬特','瑞士','歐洲',46.0207,7.7491,'Europe/Zurich','CH'],
+  ['特羅姆瑟','挪威','歐洲',69.6492,18.9553,'Europe/Oslo','NO'],['杜布羅夫尼克','克羅地亞','歐洲',42.6507,18.0944,'Europe/Zagreb','HR'],
+  ['夏慕尼','法國','歐洲',45.9237,6.8694,'Europe/Paris','FR'],['波爾圖','葡萄牙','歐洲',41.1579,-8.6291,'Europe/Lisbon','PT'],
+  ['塞維爾','西班牙','歐洲',37.3891,-5.9845,'Europe/Madrid','ES'],['那不勒斯','意大利','歐洲',40.8518,14.2681,'Europe/Rome','IT'],
+  ['大溪地（帕皮提）','法屬波利尼西亞','大洋洲',-17.5516,-149.5585,'Pacific/Tahiti','PF'],
+  ['安克雷奇','美國','美洲',61.2181,-149.9003,'America/Anchorage','US'],['費爾班克斯','美國','美洲',64.8378,-147.7164,'America/Anchorage','US'],
+  ['聖地牙哥','美國','美洲',32.7157,-117.1611,'America/Los_Angeles','US'],['魁北克市','加拿大','美洲',46.8139,-71.2080,'America/Toronto','CA'],
+  ['庫斯科','秘魯','美洲',-13.5320,-71.9675,'America/Lima','PE'],['烏斯懷亞','阿根廷','美洲',-54.8019,-68.3030,'America/Argentina/Ushuaia','AR'],
+  ['阿德萊德','澳洲','大洋洲',-34.9285,138.6007,'Australia/Adelaide','AU'],['荷伯特','澳洲','大洋洲',-42.8821,147.3272,'Australia/Hobart','AU'],
+  ['特卡波湖','新西蘭','大洋洲',-44.0046,170.4770,'Pacific/Auckland','NZ'],['羅托魯阿','新西蘭','大洋洲',-38.1368,176.2497,'Pacific/Auckland','NZ'],
+  ['毛里裘斯（路易港）','毛里裘斯','中東及非洲',-20.1609,57.5012,'Indian/Mauritius','MU'],['塞舌爾（維多利亞）','塞舌爾','中東及非洲',-4.6191,55.4513,'Indian/Mahe','SC'],
+  ['阿布扎比','阿聯酋','中東及非洲',24.4539,54.3773,'Asia/Dubai','AE'],['卡帕多奇亞（格雷梅）','土耳其','中東及非洲',38.6431,34.8289,'Europe/Istanbul','TR'],
+  ['佩特拉','約旦','中東及非洲',30.3285,35.4444,'Asia/Amman','JO'],['盧克索','埃及','中東及非洲',25.6872,32.6396,'Africa/Cairo','EG']
 ];
 
-const CITY = Object.fromEntries(CITIES.map(c => [c[0], {name:c[0], country:c[1], grp:c[2], lat:c[3], lon:c[4], tz:c[5]}]));
-const CITY_GROUPS = ['日本','韓國','台灣','中國內地及澳門','東南亞','南亞','中東及非洲','歐洲','美洲','大洋洲'];
-// 當季推介：[城市, 推介原因]
-const SEASON_PICKS = {
-  winter:[['札幌','雪祭、滑雪'],['首爾','冬季景色'],['清邁','天氣清涼乾爽'],['悉尼','南半球夏天']],
-  spring:[['京都','櫻花季節'],['首爾','春花盛開'],['阿姆斯特丹','鬱金香季節'],['台北','氣候溫和']],
-  summer:[['檀香山','夏威夷海灘'],['札幌','薰衣草花田'],['溫哥華','夏季涼爽'],['峇里','乾季陽光']],
-  autumn:[['京都','紅葉季節'],['首爾','楓葉季節'],['紐約','秋色'],['大阪','秋季美食']]
+const CITY = Object.fromEntries(CITIES.map(c => [c[0], {name:c[0], country:c[1], grp:c[2], lat:c[3], lon:c[4], tz:c[5], cc:c[6]}]));
+// 旅遊推介：[城市, 標籤, 簡介, 維基百科（英文）條目]
+const TRAVEL = {
+  winter:[
+    ['札幌','❄️ 雪祭','二月的札幌雪祭會在大通公園展出巨型冰雕和雪雕。市內交通方便，亦可順道到附近的滑雪場和溫泉。','Sapporo Snow Festival'],
+    ['二世谷','⛷️ 滑雪','二世谷以鬆軟的粉雪聞名，是亞洲最受歡迎的滑雪勝地之一。雪季由十二月持續至三月，適合初學者及進階滑雪人士。','Niseko'],
+    ['函館','🌃 雪夜景','從函館山俯瞰被白雪覆蓋的市區，夜景格外迷人。早上可以到函館朝市品嘗新鮮海鮮丼。','Hakodate'],
+    ['旭川','🐧 動物園','旭山動物園的企鵝散步只在冬季舉行，大人小朋友都喜愛。旭川拉麵熱辣辣，最適合寒冷天氣。','Asahiyama Zoo'],
+    ['哈爾濱','🧊 冰雪節','哈爾濱冰雪大世界以大型冰燈建築聞名，晚上亮燈後色彩繽紛。中央大街的歐陸建築充滿異國風情。','Harbin International Ice and Snow Sculpture Festival'],
+    ['首爾','🎿 冬日','冬天的首爾可以滑雪、溜冰和逛聖誕市集。韓式熱湯和烤肉在寒冷天氣中特別滋味。','Seoul'],
+    ['清邁','🌿 涼季','十二月至二月是清邁的涼季，天氣乾爽舒適。可以參觀古城寺廟、逛夜市及參加泰菜烹飪班。','Chiang Mai'],
+    ['布吉','🏖️ 海灘','冬季是布吉的旱季，陽光充足、海面平靜，適合浮潛和出海。芭東海灘的夜生活亦十分熱鬧。','Phuket province'],
+    ['馬爾代夫（馬累）','🏝️ 海島','冬季正值馬爾代夫的乾季，海水清澈見底。入住水上屋，浮潛便可看到珊瑚和熱帶魚。','Maldives'],
+    ['杜拜','🌞 避寒','冬天的杜拜氣溫溫和，最適合戶外活動。可以登上高樓觀景台、到沙漠衝沙，或逛大型購物中心。','Dubai'],
+    ['羅瓦涅米','🎅 聖誕老人村','羅瓦涅米位於北極圈上，可以探訪聖誕老人村、乘坐雪橇。天氣晴朗的晚上更有機會看到極光。','Rovaniemi'],
+    ['黃刀鎮','🌌 極光','黃刀鎮是觀賞北極光的熱門地點，晴天的晚上看到極光的機會很高。冬季氣溫極低，必須準備足夠保暖衣物。','Yellowknife'],
+    ['雷克雅未克','🌌 極光','冬天可以從雷克雅未克出發追極光、參觀冰洞和浸溫泉。日照時間很短，行程宜預留彈性。','Reykjavík'],
+    ['維也納','🎄 聖誕市集','十二月的維也納到處都是聖誕市集，可以品嘗熱紅酒和傳統小吃。晚上更可以欣賞音樂會或歌劇。','Vienna'],
+    ['布拉格','🎄 聖誕市集','布拉格老城廣場的聖誕市集氣氛濃厚，配合古典建築猶如童話世界。查理大橋的雪景亦十分迷人。','Prague'],
+    ['悉尼','☀️ 南半球夏天','十二月至二月是悉尼的夏天，可以到邦迪海灘暢泳。除夕的海港煙花更是世界知名。','Sydney'],
+    ['墨爾本','☀️ 南半球夏天','墨爾本的夏天適合自駕大洋路，欣賞十二門徒石。市內咖啡文化和街頭藝術也很有特色。','Melbourne'],
+    ['皇后鎮','🪂 戶外活動','南半球夏季的皇后鎮最適合玩笨豬跳、跳傘和噴射快艇。湖光山色配合晴朗天氣，十分適合拍照。','Queenstown, New Zealand'],
+    ['奧克蘭','⛵ 帆船之都','奧克蘭的夏天氣候宜人，可以出海揚帆或到附近的懷希基島品酒。市區亦有不少海灘和火山公園。','Auckland'],
+    ['開普敦','🏔️ 桌山','開普敦的夏天陽光充沛，可以乘纜車登上桌山欣賞海景。附近的好望角和企鵝海灘亦值得一遊。','Cape Town']
+  ],
+  spring:[
+    ['京都','🌸 櫻花','三月尾至四月初是京都的賞櫻季節，哲學之道和祇園白川兩旁開滿櫻花。古寺配上粉紅花海，是最經典的日本春景。','Kyoto'],
+    ['東京','🌸 櫻花','上野公園、目黑川和新宿御苑都是東京熱門的賞櫻地點。晚上的夜櫻亦別具氣氛。','Tokyo'],
+    ['大阪','🌸 櫻花','大阪城公園在櫻花季時遊人如鯉，造幣局的櫻花通道每年只開放約一星期。賞櫻後可以到道頓堀品嘗美食。','Osaka Castle'],
+    ['弘前','🌸 櫻花祭','弘前城的櫻花祭被譽為日本三大賞櫻名所之一，櫻花通常在四月下旬盛開。落花鋪滿護城河的「花筏」景色十分壯觀。','Hirosaki Castle'],
+    ['首爾','🌸 春花','四月的首爾櫻花盛開，汝矣島和石村湖都是熱門賞花地點。天氣清涼，適合四處逛街。','Seoul'],
+    ['濟州','🌼 油菜花','春天的濟州島開滿金黃色的油菜花，配合藍天大海非常好拍照。亦可以攀登漢拏山或環島自駕。','Jeju Island'],
+    ['台北','🌤️ 氣候溫和','春天的台北氣溫舒適，可以到陽明山賞花或到九份老街散步。夜市小吃更是不可錯過。','Taipei'],
+    ['杭州','🌿 西湖春色','「欲把西湖比西子」，春天的西湖楊柳青青、桃花盛開。亦可以到龍井村品嘗新茶。','West Lake'],
+    ['桂林','⛰️ 山水','春天的桂林雨後雲霧繚繞，漓江山水猶如中國水墨畫。可以乘竹筏遊覽或到陽朔騎單車。','Guilin'],
+    ['昆明','🌺 春城','昆明四季如春，被稱為「春城」。可以從這裏出發前往石林、大理和麗江。','Kunming'],
+    ['阿姆斯特丹','🌷 鬱金香','三月下旬至五月中，附近的庫肯霍夫公園有數百萬株鬱金香盛放。阿姆斯特丹的運河和博物館亦值得慢慢遊覽。','Keukenhof'],
+    ['巴黎','🗼 春日巴黎','春天的巴黎花開滿城，適合在公園野餐和沿塞納河散步。各大博物館遊人相對夏季較少。','Paris'],
+    ['倫敦','🌳 公園','春天的倫敦公園綠意盎然，海德公園和攝政公園百花齊放。天氣開始轉暖，適合步行遊覽市區。','London'],
+    ['羅馬','🏛️ 古蹟','春天的羅馬氣溫舒適，最適合步行參觀古羅馬競技場和梵蒂岡。復活節期間的宗教活動亦很有特色。','Rome'],
+    ['伊斯坦堡','🌷 鬱金香節','四月的伊斯坦堡會舉行鬱金香節，公園開滿各種顏色的鬱金香。亦可以乘船遊覽博斯普魯斯海峽。','Istanbul'],
+    ['華盛頓','🌸 櫻花節','華盛頓國家櫻花節在每年三月至四月舉行，潮汐湖畔的櫻花非常壯觀。市內的博物館大多免費入場。','National Cherry Blossom Festival'],
+    ['里斯本','🚋 電車','春天的里斯本陽光和煦，適合乘坐懷舊電車穿梭山城。記得品嘗著名的葡撻。','Lisbon'],
+    ['雅典','🏛️ 古希臘','春天的雅典未算炎熱，最適合登上衛城參觀巴特農神廟。亦可以順道遊覽附近的海島。','Athens'],
+    ['馬拉喀什','🕌 摩洛哥風情','春天是遊覽馬拉喀什的好時節，天氣不太炎熱。可以逛熱鬧的德吉瑪廣場和傳統市集。','Marrakesh'],
+    ['加德滿都','🏔️ 喜馬拉雅','春天是尼泊爾的登山季節，天氣穩定，杜鵑花盛開。加德滿都谷地有多個世界文化遺產。','Kathmandu']
+  ],
+  summer:[
+    ['檀香山','🏖️ 夏威夷海灘','夏天的檀香山陽光充沛，威基基海灘適合游泳和衝浪。亦可以登上鑽石頭山欣賞海景。','Waikiki'],
+    ['札幌','🌻 避暑','北海道的夏天涼爽清新，是香港人避暑的好去處。札幌的啤酒花園和夏日祭典十分熱鬧。','Sapporo'],
+    ['富良野','💜 薰衣草','七月是富良野薰衣草的盛開期，紫色花田一望無際。附近的美瑛有色彩繽紛的花田和青池。','Furano, Hokkaido'],
+    ['輕井澤','🌲 避暑勝地','輕井澤位於高原，夏天氣溫比東京低得多，是日本著名的避暑地。可以在森林中散步或逛特色商店。','Karuizawa, Nagano'],
+    ['溫哥華','🌲 夏季涼爽','溫哥華的夏天天氣晴朗涼爽，可以到史丹利公園踏單車。亦可以乘船觀鯨或到惠斯勒行山。','Vancouver'],
+    ['班夫','🏞️ 洛磯山脈','夏天的班夫國家公園湖水碧綠，露易絲湖和夢蓮湖美不勝收。適合行山、划獨木舟和觀賞野生動物。','Banff National Park'],
+    ['西雅圖','☕ 咖啡之都','西雅圖夏天少雨，是一年之中最適合旅遊的季節。可以逛派克市場，亦可以遠眺雷尼爾山。','Seattle'],
+    ['三藩市','🌉 金門大橋','三藩市夏天清涼，可以踏單車橫越金門大橋。亦可以乘坐叮噹車或到納帕谷品酒。','San Francisco'],
+    ['峇里','🌴 乾季','六月至八月是峇里的乾季，陽光充足、濕度較低。可以欣賞梯田、寺廟和日落海灘。','Bali'],
+    ['雷克雅未克','☀️ 午夜陽光','夏天的冰島幾乎沒有黑夜，有足夠時間自駕遊覽瀑布和冰川。藍湖溫泉一年四季都適合前往。','Reykjavík'],
+    ['奧斯陸','⛴️ 峽灣','夏天是挪威遊覽峽灣的最佳季節，日照時間長。奧斯陸的歌劇院和維格蘭雕塑公園都值得一遊。','Oslo'],
+    ['斯德哥爾摩','⛵ 群島','斯德哥爾摩由多個島嶼組成，夏天可以乘船遊覽群島。古老的舊城區充滿北歐風情。','Stockholm'],
+    ['哥本哈根','🚲 單車城市','夏天的哥本哈根適合踏單車遊覽，新港的彩色房子非常上鏡。趣伏里公園在夏季晚上特別熱鬧。','Copenhagen'],
+    ['赫爾辛基','🌅 白夜','赫爾辛基的夏天日照極長，天氣涼爽舒適。可以乘船到芬蘭堡或到露天市場品嘗三文魚湯。','Helsinki'],
+    ['愛丁堡','🎭 藝穗節','每年八月的愛丁堡藝穗節是全球最大型的藝術節之一。古城的城堡和皇家英里大道充滿歷史氣息。','Edinburgh'],
+    ['聖托里尼','🌅 愛琴海','聖托里尼的藍頂白屋配合愛琴海，是最經典的希臘風景。伊亞小鎮的日落更是遠近馳名。','Santorini'],
+    ['尼斯','🏖️ 蔚藍海岸','夏天的尼斯陽光燦爛，英國人散步大道沿海而建。可以順道遊覽摩納哥和附近的山城。','Nice'],
+    ['因特拉肯','🏔️ 少女峰','夏天可以從因特拉肯乘登山火車前往少女峰，欣賞雪山冰川。附近的湖泊適合乘船和滑翔傘。','Interlaken'],
+    ['凱恩斯','🐠 大堡礁','六月至八月是凱恩斯的乾季，天氣溫和。最適合出海到大堡礁浮潛和潛水。','Great Barrier Reef'],
+    ['都柏林','🍀 愛爾蘭','夏天的都柏林天氣最穩定，適合遊覽聖三一學院和健力士展館。亦可以參加一日遊前往莫赫懸崖。','Dublin']
+  ],
+  autumn:[
+    ['京都','🍁 紅葉','十一月中至十二月初是京都的紅葉季節，清水寺和嵐山染成一片紅黃。晚上部分寺廟會舉行紅葉夜間點燈。','Kiyomizu-dera'],
+    ['東京','🍁 銀杏','秋天的東京銀杏大道一片金黃，明治神宮外苑最為著名。天氣清爽，適合四處遊覽。','Tokyo'],
+    ['大阪','🍜 秋季美食','秋天的大阪天氣舒適，最適合到黑門市場和道頓堀吃美食。萬博紀念公園的紅葉亦值得一看。','Osaka'],
+    ['高山','🏮 秋祭','高山的秋季祭典在十月舉行，華麗的屋台遊行充滿傳統氣息。古老街道配上紅葉，別有一番風味。','Takayama, Gifu'],
+    ['首爾','🍁 楓葉','十月至十一月是首爾的賞楓季節，景福宮和南山一帶滿山紅葉。天氣清涼乾爽，十分舒服。','Gyeongbokgung'],
+    ['釜山','🌊 海港','秋天的釜山天氣晴朗，可以到海雲台海灘散步和甘川洞文化村拍照。釜山國際電影節亦在秋季舉行。','Busan'],
+    ['北京','🍂 金秋','秋天是北京最美的季節，香山紅葉和故宮金黃色的銀杏非常迷人。天氣晴朗乾爽，最適合登長城。','Beijing'],
+    ['西安','🏯 古都','秋天的西安天氣舒適，可以參觀兵馬俑和在古城牆上踏單車。回民街的小吃亦不可錯過。','Xi\'an'],
+    ['成都','🐼 熊貓','秋天的成都氣候溫和，可以到大熊貓繁育研究基地看熊貓。四川火鍋和茶館文化同樣值得體驗。','Chengdu'],
+    ['紐約','🍂 秋色','秋天的紐約中央公園紅葉滿園，天氣清爽。萬聖節和感恩節期間的城市氣氛十分熱鬧。','Central Park'],
+    ['波士頓','🍁 新英格蘭紅葉','十月的新英格蘭地區紅葉漫山遍野，是北美最著名的賞楓路線。波士頓的歷史古蹟亦值得一遊。','Boston'],
+    ['多倫多','🍁 楓葉','秋天可以從多倫多出發前往阿岡昆省立公園賞楓。尼亞加拉大瀑布亦只是約兩小時車程。','Toronto'],
+    ['慕尼黑','🍺 啤酒節','慕尼黑啤酒節在九月下旬至十月初舉行，是全球最大型的民間節慶之一。可以順道遊覽新天鵝堡。','Oktoberfest'],
+    ['威尼斯','🛶 水都','秋天的威尼斯遊客較夏天少，天氣亦較涼快。乘坐貢多拉穿梭運河，感受水都風情。','Venice'],
+    ['佛羅倫斯','🍷 托斯卡納','秋天是托斯卡納的葡萄收成季節，可以參加品酒團。佛羅倫斯的聖母百花大教堂和美術館都值得細味。','Florence'],
+    ['巴塞隆拿','⛪ 高第建築','秋天的巴塞隆拿依然溫暖，但比夏天少了人潮。聖家堂和奎爾公園展現高第的獨特建築風格。','Barcelona'],
+    ['布達佩斯','♨️ 溫泉','秋天的布達佩斯涼爽舒適，最適合浸泡當地著名的溫泉浴場。多瑙河兩岸的夜景十分壯麗。','Budapest'],
+    ['清邁','🏮 水燈節','十一月的清邁會舉行水燈節和天燈節，數千盞天燈升空的景象非常壯觀。雨季剛過，天氣開始轉涼。','Chiang Mai'],
+    ['暹粒','🛕 吳哥窟','十一月起是柬埔寨的旱季，最適合參觀吳哥窟。早起看吳哥窟日出是旅程的重點。','Angkor Wat'],
+    ['新德里','🕌 印度','十月至十一月的印度北部天氣涼爽乾爽，適合遊覽德里古蹟。亦可以前往阿格拉參觀泰姬陵。','Taj Mahal']
+  ]
 };
-function seasonNow(){ const m = new Date().getMonth()+1; return m===12||m<=2 ? 'winter' : m<=5 ? 'spring' : m<=8 ? 'summer' : 'autumn'; }
-const SEASON_ZH = {winter:'冬季',spring:'春季',summer:'夏季',autumn:'秋季'};
 
 /* ---------- 挪威氣象局（MET Norway）---------- */
 const MET_URL = 'https://api.met.no/weatherapi/locationforecast/2.0/compact';
@@ -797,7 +1104,7 @@ function parseMet(j, tz){
 }
 const W = {}; // 城市天氣（記憶體）
 async function loadCity(name, force){
-  const c = CITY[name]; if (!c) return null;
+  const c = getCity(name); if (!c) return null;
   const key = 'met_' + name, cached = W[name] || LS.get(key, null);
   if (cached && !force && Date.now() - cached.at < 30*60*1000){ W[name] = cached; return cached; }
   try{
@@ -1044,7 +1351,7 @@ function ymdLocal(d=new Date()){ return `${d.getFullYear()}${String(d.getMonth()
 function toast(msg){ const t=$('#toast'); t.textContent=msg; t.classList.add('on'); clearTimeout(toast._t); toast._t=setTimeout(()=>t.classList.remove('on'),2600); }
 function open(id){ $(id).classList.add('on'); }
 document.querySelectorAll('.mask').forEach(m => m.addEventListener('click', e => { if (e.target===m || e.target.hasAttribute('data-close')) m.classList.remove('on'); }));
-$('#btnRefresh').onclick = () => curPg === 'pgWorld' ? loadWorld(true) : load();
+$('#btnRefresh').onclick = () => curPg === 'pgWorld' ? loadWorld(true) : curPg === 'pgTravel' ? loadTravel(true) : load();
 $('#btnLoc').onclick = () => open('#mLoc');
 $('#btnSet').onclick = () => open('#mSet');
 $('#btnNoAd').onclick = () => open('#mBuy');
@@ -1065,7 +1372,7 @@ $('#flwMore').onclick = () => { const f = $('#flwFull'); f.hidden = !f.hidden; $
 
 // 分頁
 let curPg = 'pgMain';
-const PAGES = ['pgMain','pgDist','pgWorld'];
+const PAGES = ['pgMain','pgDist','pgWorld','pgTravel'];
 function showPage(id){
   if (id === curPg) return;
   const fromIdx = PAGES.indexOf(curPg), toIdx = PAGES.indexOf(id);
@@ -1073,6 +1380,7 @@ function showPage(id){
   el.classList.remove('inL','inR'); void el.offsetWidth; el.classList.add(toIdx > fromIdx ? 'inR' : 'inL');
   curPg = id; window.scrollTo({top:0});
   if (id === 'pgWorld') loadWorld();
+  if (id === 'pgTravel') loadTravel();
   document.querySelectorAll('.tab').forEach(b => b.classList.toggle('on', b.dataset.pg === id));
 }
 document.querySelectorAll('.tab').forEach(b => b.onclick = () => showPage(b.dataset.pg));
@@ -1222,103 +1530,178 @@ $('#btnWidget').onclick = () => {
 
 /* ---------- 世界頁 ---------- */
 let myCities = LS.get('cities', []);
+let cityInfo = LS.get('cityinfo', {}); // 從城市資料庫加入的城市資料
+function getCity(k){ return CITY[k] || cityInfo[k] || null; }
 const localTime = tz => new Intl.DateTimeFormat('zh-HK', {timeZone:tz, weekday:'short', hour:'2-digit', minute:'2-digit', hour12:false}).format(new Date());
 const fmtCityDate = k => { const [y,m,d] = k.split('-').map(Number); return `${m}月${d}日`; };
 const weekOf = (k) => { const [y,m,d] = k.split('-').map(Number); return '週' + '日一二三四五六'[new Date(Date.UTC(y,m-1,d)).getUTCDay()]; };
-function cityLine(name){
-  const w = W[name];
+function cityLine(k){
+  const w = W[k];
   if (!w) return {ic:'…', t:'--', desc:'載入中', hl:''};
   const s = metSym(w.cur.sym), d0 = w.days[0];
   return {ic:s[0], t:Math.round(w.cur.t)+'°', desc:s[1], hl: d0 ? `${Math.round(d0.min)}° / ${Math.round(d0.max)}°` : ''};
 }
 function renderWorld(){
-  const season = seasonNow();
-  $('#picksTitle').textContent = `✈️ ${SEASON_ZH[season]}推介`;
-  $('#picks').innerHTML = SEASON_PICKS[season].map(([n, why]) => {
-    const l = cityLine(n), has = myCities.includes(n);
-    return `<div class="pick" data-c="${esc(n)}">
-      <div class="pk-top"><b>${esc(n)}</b><button class="pk-add ${has?'on':''}" data-add="${esc(n)}" aria-label="加入">${has?'✓':'＋'}</button></div>
-      <small>${esc(why)}</small>
-      <div class="pk-w"><span>${l.ic}</span>${esc(l.t)}</div>
-    </div>`;
-  }).join('');
   if (!myCities.length){ $('#wList').innerHTML = '<div class="empty">尚未加入城市<br>按下面「＋ 新增城市」開始</div>'; return; }
-  $('#wList').innerHTML = myCities.map(n => {
-    const c = CITY[n]; if (!c) return '';
-    const l = cityLine(n);
-    return `<div class="dcard" data-c="${esc(n)}">
+  $('#wList').innerHTML = myCities.map(k => {
+    const c = getCity(k); if (!c) return '';
+    const l = cityLine(k);
+    return `<div class="dcard" data-c="${esc(k)}">
       <button class="hd" aria-label="拖動">≡</button>
-      <div class="nm"><b>${esc(n)}</b><small>${esc(c.country)} · 當地時間 ${esc(localTime(c.tz))}<br>${l.ic} ${esc(l.desc)}</small></div>
+      <div class="nm"><b>${esc(c.name)}</b><small>${esc(c.country)} · 當地時間 ${esc(localTime(c.tz))}<br>${l.ic} ${esc(l.desc)}</small></div>
       <div class="tv">${esc(l.t)}<small>${esc(l.hl)}</small></div>
       <button class="x" aria-label="刪除">✕</button>
     </div>`;
   }).join('');
 }
 let worldLoading = false;
+async function loadCities(keys, force, after){
+  let fail = 0;
+  for (let i = 0; i < keys.length; i += 4){
+    const res = await Promise.allSettled(keys.slice(i, i+4).map(k => loadCity(k, force)));
+    fail += res.filter(r => r.status === 'rejected').length;
+    after && after();
+  }
+  return fail;
+}
 async function loadWorld(force){
   if (worldLoading) return; worldLoading = true;
-  const names = [...new Set([...myCities, ...SEASON_PICKS[seasonNow()].map(x => x[0])])];
   renderWorld();
-  let fail = 0;
-  for (let i = 0; i < names.length; i += 4){
-    const res = await Promise.allSettled(names.slice(i, i+4).map(n => loadCity(n, force)));
-    fail += res.filter(r => r.status === 'rejected').length;
-    renderWorld();
-  }
+  const fail = await loadCities([...myCities], force, renderWorld);
   worldLoading = false;
-  $('#wErr').style.display = fail && fail === names.length ? 'block' : 'none';
+  $('#wErr').style.display = fail && fail === myCities.length ? 'block' : 'none';
 }
-function cityList(sel, q){
-  q = (q || '').trim();
-  return CITY_GROUPS.map(g => {
-    const items = CITIES.filter(c => c[2] === g && (!q || c[0].includes(q) || c[1].includes(q)));
-    if (!items.length) return '';
-    return `<div class="grp"><h5>${g}</h5>${items.map(c => {
-      const on = sel.has(c[0]);
-      return `<div class="li ${on?'on':''}" data-c="${esc(c[0])}">${esc(c[0])}<div><span>${esc(c[1])}</span><span class="ck">${on?'✓':''}</span></div></div>`;
-    }).join('')}</div>`;
-  }).join('') || '<div class="empty" style="color:#778">找不到相符的城市</div>';
+
+/* ---------- 新增城市：國家 → 城市選單 ---------- */
+let DB = null, dbLoading = null;
+const CONT_ORDER = ['亞洲','中東','歐洲','北美洲','中南美洲','大洋洲','非洲','南極洲'];
+function loadDB(){
+  if (DB) return Promise.resolve(DB);
+  if (!dbLoading) dbLoading = fetch('data/cities.json?v=' + VERSION).then(r => r.json()).then(j => {
+    const cn = Object.fromEntries(j.countries.map(c => [c[0], {cc:c[0], zh:c[1], g:c[2], en:c[3]}]));
+    const byCC = {};
+    for (const x of j.cities){ (byCC[x[3]] = byCC[x[3]] || []).push(x); }
+    DB = {countries: j.countries.map(c => cn[c[0]]), cn, byCC, all: j.cities};
+    return DB;
+  }).catch(e => { dbLoading = null; throw e; });
+  return dbLoading;
 }
-let citySel = new Set();
-$('#btnAddCity').onclick = () => { citySel = new Set(myCities); $('#citySearch').value = ''; $('#cityList').innerHTML = cityList(citySel); open('#mCity'); };
-$('#citySearch').addEventListener('input', e => { $('#cityList').innerHTML = cityList(citySel, e.target.value); });
-$('#cityList').addEventListener('click', e => {
-  const li = e.target.closest('[data-c]'); if (!li) return;
-  const n = li.dataset.c; citySel.has(n) ? citySel.delete(n) : citySel.add(n);
-  li.classList.toggle('on'); li.querySelector('.ck').textContent = citySel.has(n) ? '✓' : '';
-});
-$('#btnCityDone').onclick = () => {
-  myCities = myCities.filter(n => citySel.has(n)).concat([...citySel].filter(n => !myCities.includes(n)));
-  LS.set('cities', myCities); $('#mCity').classList.remove('on'); loadWorld();
-};
-$('#picks').addEventListener('click', e => {
-  const a = e.target.closest('[data-add]');
-  if (a){
-    const n = a.dataset.add;
-    if (!myCities.includes(n)){ myCities.push(n); LS.set('cities', myCities); toast(`已加入：${n}`); renderWorld(); }
+const dbKey = x => x[0];
+const dbName = x => x[1] || x[2];
+function dbToCity(x){ return {name: dbName(x), country: DB.cn[x[3]]?.zh || x[3], lat:x[4], lon:x[5], tz:x[6], cc:x[3]}; }
+function curatedOf(cc){ return CITIES.filter(c => c[6] === cc).map(c => c[0]); }
+let citySel = new Set(), cityView = {cc:null, q:'', limit:200};
+function liCity(k, name, sub){
+  const on = citySel.has(k);
+  return `<div class="li ${on?'on':''}" data-c="${esc(k)}">${esc(name)}<div><span>${esc(sub||'')}</span><span class="ck">${on?'✓':''}</span></div></div>`;
+}
+function noResult(q){
+  return `<div class="empty" style="color:#778">找不到「${esc(q)}」</div>
+    <button class="btn alt" data-report="${esc(q)}">找不到你想要的城市？告訴我們</button>`;
+}
+function renderCityPicker(){
+  const box = $('#cityList'), q = cityView.q.trim(), ql = q.toLowerCase();
+  $('#cityBack').hidden = !cityView.cc;
+  $('#citySearch').placeholder = cityView.cc ? `在${DB ? DB.cn[cityView.cc]?.zh : ''}搜尋城市` : '搜尋全世界的城市或國家';
+  if (!DB){ box.innerHTML = '<div class="empty" style="color:#778">正在載入城市資料…</div>'; return; }
+  const match = (zh, en, cz) => !q || (zh && zh.includes(q)) || (en && en.toLowerCase().includes(ql)) || (cz && cz.includes(q));
+  if (cityView.cc){
+    const cc = cityView.cc, cz = DB.cn[cc]?.zh;
+    const pop = curatedOf(cc).filter(k => match(k, '', ''));
+    const others = (DB.byCC[cc] || []).filter(x => match(x[1], x[2], ''));
+    let h = '';
+    if (pop.length) h += `<div class="grp"><h5>熱門旅遊城市</h5>${pop.map(k => liCity(k, k, '')).join('')}</div>`;
+    if (others.length) h += `<div class="grp"><h5>其他城市</h5>${others.slice(0, cityView.limit).map(x => liCity(dbKey(x), dbName(x), x[1] && x[2] !== x[1] ? x[2] : '')).join('')}</div>`
+      + (others.length > cityView.limit ? `<button class="btn alt" data-more="1">顯示更多（尚有 ${others.length - cityView.limit} 個）</button>` : '');
+    box.innerHTML = h || noResult(q);
     return;
   }
-  const p = e.target.closest('.pick'); if (p) showCity(p.dataset.c);
+  if (q){
+    const res = [];
+    for (const c of CITIES) if (match(c[0], '', DB.cn[c[6]]?.zh)) res.push(liCity(c[0], c[0], DB.cn[c[6]]?.zh || c[1]));
+    const cs = DB.countries.filter(c => c.zh.includes(q) || c.en.toLowerCase().includes(ql));
+    let h = cs.length ? `<div class="grp"><h5>國家／地區</h5>${cs.map(c => `<div class="li" data-cc="${c.cc}">${esc(c.zh)}<div><span>›</span></div></div>`).join('')}</div>` : '';
+    let n = 0; const more = [];
+    for (const x of DB.all){ if (n >= 150) break; if ((x[1] && x[1].includes(q)) || x[2].toLowerCase().includes(ql)){ more.push(liCity(dbKey(x), dbName(x), DB.cn[x[3]]?.zh)); n++; } }
+    if (res.length || more.length) h += `<div class="grp"><h5>城市</h5>${res.join('')}${more.join('')}</div>`;
+    box.innerHTML = h || noResult(q);
+    return;
+  }
+  box.innerHTML = CONT_ORDER.map(g => {
+    const cs = DB.countries.filter(c => c.g === g); if (!cs.length) return '';
+    return `<div class="grp"><h5>${g}</h5>${cs.map(c => `<div class="li" data-cc="${c.cc}">${esc(c.zh)}<div><span>›</span></div></div>`).join('')}</div>`;
+  }).join('');
+}
+$('#btnAddCity').onclick = () => {
+  citySel = new Set(myCities); cityView = {cc:null, q:'', limit:200}; $('#citySearch').value = '';
+  renderCityPicker(); open('#mCity');
+  loadDB().then(renderCityPicker).catch(() => { $('#cityList').innerHTML = '<div class="empty" style="color:#778">未能載入城市資料，請檢查網絡後再試。</div>'; });
+};
+$('#citySearch').addEventListener('input', e => { cityView.q = e.target.value; cityView.limit = 200; renderCityPicker(); });
+$('#cityBack').onclick = () => { cityView = {cc:null, q:'', limit:200}; $('#citySearch').value = ''; renderCityPicker(); $('#mCity .sheet').scrollTop = 0; };
+$('#cityList').addEventListener('click', e => {
+  const r = e.target.closest('[data-report]'); if (r){ openReport(r.dataset.report, cityView.cc ? DB?.cn[cityView.cc]?.zh : ''); return; }
+  if (e.target.closest('[data-more]')){ cityView.limit += 300; renderCityPicker(); return; }
+  const c = e.target.closest('[data-cc]');
+  if (c){ cityView = {cc:c.dataset.cc, q:'', limit:200}; $('#citySearch').value = ''; renderCityPicker(); $('#mCity .sheet').scrollTop = 0; return; }
+  const li = e.target.closest('[data-c]'); if (!li) return;
+  const k = li.dataset.c;
+  if (citySel.has(k)) citySel.delete(k);
+  else {
+    citySel.add(k);
+    if (!CITY[k] && DB){ const x = DB.all.find(y => y[0] === k); if (x) cityInfo[k] = dbToCity(x); }
+  }
+  li.classList.toggle('on'); li.querySelector('.ck').textContent = citySel.has(k) ? '✓' : '';
 });
-$('#wList').addEventListener('click', e => {
-  const x = e.target.closest('.x'), card = e.target.closest('.dcard'); if (!card) return;
-  if (x){ myCities = myCities.filter(n => n !== card.dataset.c); LS.set('cities', myCities); renderWorld(); return; }
-  if (!e.target.closest('.hd')) showCity(card.dataset.c);
-});
-function showCity(n){
-  const c = CITY[n], w = W[n];
-  $('#cityFcTitle').textContent = n;
-  if (!w){ $('#cityFc').innerHTML = '<p class="note">暫時未能取得天氣資料。</p>'; open('#mCityFc'); return; }
+$('#btnCityDone').onclick = () => {
+  myCities = myCities.filter(k => citySel.has(k)).concat([...citySel].filter(k => !myCities.includes(k)));
+  const keep = {}; myCities.forEach(k => { if (cityInfo[k]) keep[k] = cityInfo[k]; }); cityInfo = keep;
+  LS.set('cities', myCities); LS.set('cityinfo', cityInfo); $('#mCity').classList.remove('on'); loadWorld();
+};
+
+/* ---------- 回報找不到的城市（每日一次） ---------- */
+const REPORT_TO = 'dictastar@proton.me';
+function reportedToday(){ return LS.get('report_day', '') === ymdLocal(); }
+function openReport(city, country){
+  $('#rpCity').value = city || ''; $('#rpCountry').value = country || ''; $('#rpNote').value = '';
+  const done = reportedToday();
+  $('#btnReport').disabled = done; $('#btnReport').textContent = done ? '今日已回報，請明天再試' : '發送';
+  open('#mReport');
+}
+$('#btnReport').onclick = () => {
+  if (reportedToday()) return;
+  const city = $('#rpCity').value.trim();
+  if (!city){ toast('請填寫城市名稱'); return; }
+  const country = $('#rpCountry').value.trim(), note = $('#rpNote').value.trim();
+  const subject = `天氣星伴：找不到城市（${city}）`;
+  const body = `城市名稱：${city}\n國家／地區：${country || '（未填寫）'}\n備註：${note || '（沒有）'}\n\n（天氣星伴 ${VERSION}）`;
+  LS.set('report_day', ymdLocal());
+  location.href = `mailto:${REPORT_TO}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+  $('#mReport').classList.remove('on'); toast('已打開電郵程式，請按發送');
+};
+
+/* ---------- 城市詳情（7 天預報） ---------- */
+function forecastHTML(k){
+  const c = getCity(k), w = W[k];
+  if (!w) return '<p class="note">暫時未能取得天氣資料。</p>';
   const s = metSym(w.cur.sym);
-  $('#cityFc').innerHTML = `<div class="sec" style="display:flex;align-items:center;gap:14px">
+  return `<div class="sec" style="display:flex;align-items:center;gap:14px">
       <div style="font-size:44px">${s[0]}</div>
       <div><b style="font-size:30px;font-weight:400">${Math.round(w.cur.t)}°C</b><br><span style="color:#667;font-size:14px">${esc(s[1])} · ${esc(c.country)} · 當地時間 ${esc(localTime(c.tz))}</span></div>
     </div>
     <div class="sec">${w.days.slice(0,7).map((d,i) => { const ds = metSym((d.sym||'').replace('_night','_day'));
       return `<div class="cfrow"><span>${i===0?'今日':weekOf(d.date)}<small>${fmtCityDate(d.date)}</small></span><span class="cfi">${ds[0]}</span><span class="cfd">${esc(ds[1])}</span><span class="cft">${Math.round(d.min)}° / ${Math.round(d.max)}°</span></div>`; }).join('')}</div>
     <p class="note">按當地日期計算；今日最高及最低氣溫只計算餘下時間。</p>`;
-  open('#mCityFc');
 }
+function showCity(k){
+  $('#cityFcTitle').textContent = getCity(k)?.name || k;
+  $('#cityFc').innerHTML = forecastHTML(k); open('#mCityFc');
+}
+$('#wList').addEventListener('click', e => {
+  const x = e.target.closest('.x'), card = e.target.closest('.dcard'); if (!card) return;
+  if (x){ myCities = myCities.filter(n => n !== card.dataset.c); LS.set('cities', myCities); renderWorld(); return; }
+  if (!e.target.closest('.hd')) showCity(card.dataset.c);
+});
 // 世界頁拖動排序
 $('#wList').addEventListener('pointerdown', e => {
   const h = e.target.closest('.hd'); if (!h) return;
@@ -1337,6 +1720,78 @@ $('#wList').addEventListener('pointerdown', e => {
   window.addEventListener('pointermove', move); window.addEventListener('pointerup', up); window.addEventListener('pointercancel', up);
 });
 setInterval(() => { if (curPg === 'pgWorld' && !document.hidden) renderWorld(); }, 60000);
+
+/* ---------- 旅遊推介頁 ---------- */
+function seasonNow(){ const m = new Date().getMonth()+1; return m===12||m<=2 ? 'winter' : m<=5 ? 'spring' : m<=8 ? 'summer' : 'autumn'; }
+const SEASON_ZH = {winter:'冬季',spring:'春季',summer:'夏季',autumn:'秋季'};
+let travelPicks = [];
+function shuffleTravel(){
+  const pool = TRAVEL[seasonNow()].slice();
+  for (let i = pool.length-1; i > 0; i--){ const j = Math.floor(Math.random()*(i+1)); [pool[i], pool[j]] = [pool[j], pool[i]]; }
+  travelPicks = pool.slice(0, 6);
+}
+const WIKI = {};
+async function wikiImg(title){
+  if (WIKI[title]) return WIKI[title];
+  const c = LS.get('wk_' + title, null); if (c){ WIKI[title] = c; return c; }
+  const r = await fetch('https://en.wikipedia.org/api/rest_v1/page/summary/' + encodeURIComponent(title.replace(/ /g,'_')));
+  if (!r.ok) throw new Error('wiki ' + r.status);
+  const j = await r.json();
+  let img = j.thumbnail?.source || '';
+  if (img) img = img.replace(/\/(\d+)px-/, '/800px-');
+  const d = {img, page: j.content_urls?.desktop?.page || ('https://en.wikipedia.org/wiki/' + encodeURIComponent(title))};
+  WIKI[title] = d; LS.set('wk_' + title, d); return d;
+}
+function travelCard(t, i){
+  const [k, tag, intro, wiki] = t, c = getCity(k), l = cityLine(k), wk = WIKI[wiki];
+  const has = myCities.includes(k);
+  return `<div class="tcard" data-i="${i}">
+    <div class="timg" ${wk && wk.img ? `style="background-image:url('${esc(wk.img)}')"` : ''}>${wk && wk.img ? '' : '<span>🗺️</span>'}
+      <span class="ttag">${esc(tag)}</span>
+      <span class="tw">${l.ic} ${esc(l.t)}</span>
+    </div>
+    <div class="tbody">
+      <div class="thead"><div><b>${esc(c.name)}</b><small>${esc(c.country)}</small></div>
+        <button class="pk-add ${has?'on':''}" data-add="${esc(k)}" aria-label="加入我的城市">${has?'✓':'＋'}</button></div>
+      <p>${esc(intro)}</p>
+      ${wk && wk.img ? `<a class="credit" href="${esc(wk.page)}" target="_blank" rel="noopener">圖片：維基百科</a>` : ''}
+    </div>
+  </div>`;
+}
+function renderTravel(){
+  if (!travelPicks.length) shuffleTravel();
+  $('#travelTitle').textContent = `✈️ ${SEASON_ZH[seasonNow()]}旅遊推介`;
+  $('#tList').innerHTML = travelPicks.map(travelCard).join('');
+}
+async function loadTravel(force){
+  renderTravel();
+  const picks = travelPicks;
+  picks.forEach(t => wikiImg(t[3]).then(renderTravel).catch(() => {}));
+  await loadCities(picks.map(t => t[0]), force, renderTravel);
+}
+$('#btnShuffle').onclick = () => { shuffleTravel(); loadTravel(); window.scrollTo({top:0, behavior:'smooth'}); };
+$('#tList').addEventListener('click', e => {
+  const a = e.target.closest('[data-add]');
+  if (a){
+    const k = a.dataset.add;
+    if (!myCities.includes(k)){ myCities.push(k); LS.set('cities', myCities); toast(`已加入我的城市：${getCity(k).name}`); renderTravel(); }
+    return;
+  }
+  if (e.target.closest('.credit')) return;
+  const card = e.target.closest('.tcard'); if (!card) return;
+  const t = travelPicks[+card.dataset.i], wk = WIKI[t[3]], k = t[0], has = myCities.includes(k);
+  $('#cityFcTitle').textContent = getCity(k).name;
+  $('#cityFc').innerHTML = (wk && wk.img ? `<div class="bigimg" style="background-image:url('${esc(wk.img)}')"></div><a class="credit dark" href="${esc(wk.page)}" target="_blank" rel="noopener">圖片：維基百科</a>` : '')
+    + `<div class="sec"><span class="ttag2">${esc(t[1])}</span><p style="margin-top:8px">${esc(t[2])}</p>
+       <button class="btn ${has?'alt':''}" data-add2="${esc(k)}">${has?'✓ 已加入我的城市':'＋ 加入我的城市'}</button></div>` + forecastHTML(k);
+  open('#mCityFc');
+});
+$('#cityFc').addEventListener('click', e => {
+  const b = e.target.closest('[data-add2]'); if (!b) return;
+  const k = b.dataset.add2;
+  if (!myCities.includes(k)){ myCities.push(k); LS.set('cities', myCities); renderTravel(); }
+  b.textContent = '✓ 已加入我的城市'; b.classList.add('alt');
+});
 
 $('#verFoot').textContent = VERSION; $('#verSet').textContent = VERSION;
 applyAdFree();

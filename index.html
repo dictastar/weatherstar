@@ -601,7 +601,7 @@ select,input[type=time]{font-size:16px;padding:8px 10px;border-radius:10px;borde
 <div id="ptr"><i>⟳</i><span id="ptrT">下拉更新</span></div>
 
 <script>
-const VERSION = 'v0.11.8';
+const VERSION = 'v0.11.9';
 const API = 'https://data.weather.gov.hk/weatherAPI/opendata/weather.php?lang=tc&dataType=';
 const $ = s => document.querySelector(s);
 const LS = {
@@ -717,7 +717,12 @@ function pickTheme(icon, warns){
   }
   return t;
 }
+let themeKey = '';
 function applyTheme(t){
+  // 天氣及色系不變時，背景動畫繼續播放，不重設
+  const key = t + '|' + SET.pal;
+  if (key === themeKey) return;
+  themeKey = key;
   theme = t;
   const [a,b] = themeCols(t);
   document.documentElement.style.setProperty('--bg1', a);
@@ -1701,7 +1706,7 @@ function renderFnd(fc, fndT, fnd){
     </div>
     ${gs ? `<p class="muted" style="margin-top:10px;line-height:1.6">${esc(gs)}</p>` : ''}`;
 }
-let fndRT; addEventListener('resize', () => { clearTimeout(fndRT); fndRT = setTimeout(() => { if (D) render(); if ($('#mTC').classList.contains('on')) drawTCBig(); }, 200); });
+let fndRT, fndW = innerWidth; addEventListener('resize', () => { clearTimeout(fndRT); fndRT = setTimeout(() => { if (innerWidth === fndW) return; fndW = innerWidth; if (D) render(); if ($('#mTC').classList.contains('on')) drawTCBig(); }, 200); });
 document.addEventListener('click', e => {
   const box = e.target.closest('#fcBox'); if (!box) return;
   const r = box.getBoundingClientRect(), n = (D?.fnd?.weatherForecast || []).length || 9;

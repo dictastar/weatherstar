@@ -209,6 +209,15 @@ html[lang=en] .tab{font-size:12.5px;letter-spacing:-.3px}
 #ptr.anim{transition:transform .25s ease,opacity .25s}
 #ptr i{font-style:normal;font-size:17px;display:inline-block}
 #ptr.busy i{animation:spin 1s linear infinite}
+/* readability */
+#dim{position:fixed;left:0;right:0;top:0;height:var(--sceneH,100lvh);z-index:1;pointer-events:none;background:linear-gradient(180deg,rgba(0,0,0,var(--dimA,0)) 0%,rgba(0,0,0,calc(var(--dimA,0) * .6)) 60%,rgba(0,0,0,calc(var(--dimA,0) * .35)) 100%);transition:background .3s}
+body.card-dark{--card:rgba(12,22,40,.42);--card-b:rgba(255,255,255,.16)}
+body.sub-bold{--fg2:rgba(255,255,255,.92)}
+body.txt-shadow .hero,body.txt-shadow .brand,body.txt-shadow .loc,body.txt-shadow .ptitle,body.txt-shadow .subh,body.txt-shadow .foot,body.txt-shadow .app>.page>.muted,body.txt-shadow .empty{text-shadow:0 1px 3px rgba(0,0,0,.6),0 0 12px rgba(0,0,0,.3)}
+body.hc{--card:rgba(10,16,30,.92);--card-b:rgba(255,255,255,.28);--fg2:rgba(255,255,255,.95)}
+body.hc .card,body.hc .chip,body.hc .dcard,body.hc .tcard,body.hc .ibtn,body.hc .loc,body.hc .tab{backdrop-filter:none;-webkit-backdrop-filter:none}
+body.hc .fchip,body.hc .fc-det,body.hc .st{background:rgba(255,255,255,.16)}
+.rdgrp.off{opacity:.45;pointer-events:none}
 /* bottom: tab bar + ad */
 .bottom{position:fixed;left:0;right:0;bottom:0;z-index:20}
 .tabbar{max-width:560px;margin:0 auto 6px;display:flex;gap:8px;padding:0 14px}
@@ -276,6 +285,7 @@ select,input[type=time]{font-size:16px;padding:8px 10px;border-radius:10px;borde
 <div id="bg"></div>
 <canvas id="scene"></canvas>
 <canvas id="fx"></canvas>
+<div id="dim"></div>
 <div id="flash"></div>
 
 <div class="app">
@@ -430,6 +440,17 @@ select,input[type=time]{font-size:16px;padding:8px 10px;border-radius:10px;borde
     <div class="row"><span>背景動畫</span><label class="sw"><input type="checkbox" id="animOn"><span></span></label></div>
   </div>
   <div class="sec">
+    <h4>閱讀清晰度</h4>
+    <div class="row"><span>高對比模式</span><label class="sw"><input type="checkbox" id="hcOn"><span></span></label></div>
+    <div class="rdgrp" id="rdGrp">
+      <div class="row"><span>卡片樣式</span><div class="seg" data-set="card"><button data-v="light">淺色</button><button data-v="dark">深色</button></div></div>
+      <div class="row"><span>文字陰影</span><label class="sw"><input type="checkbox" id="shadowOn"><span></span></label></div>
+      <div class="row"><span>小字清晰度</span><div class="seg" data-set="sub"><button data-v="std">標準</button><button data-v="bold">加深</button></div></div>
+      <div class="row"><span>背景暗層</span><div class="seg" data-set="dim"><button data-v="0">無</button><button data-v="1">輕</button><button data-v="2">中</button><button data-v="3">重</button></div></div>
+    </div>
+    <p class="note">開啟高對比模式後，卡片會改為接近不透明的深色，其他清晰度選項暫時不起作用。</p>
+  </div>
+  <div class="sec">
     <h4>主頁顯示項目</h4>
     <div class="row"><span>體感溫度</span><label class="sw"><input type="checkbox" data-home="feel"><span></span></label></div>
     <div class="row"><span>濕度、紫外線、降雨概率、空氣質素</span><label class="sw"><input type="checkbox" data-home="chips"><span></span></label></div>
@@ -556,7 +577,7 @@ select,input[type=time]{font-size:16px;padding:8px 10px;border-radius:10px;borde
 <div id="ptr"><i>⟳</i><span id="ptrT">下拉更新</span></div>
 
 <script>
-const VERSION = 'v0.11.3';
+const VERSION = 'v0.11.4';
 const API = 'https://data.weather.gov.hk/weatherAPI/opendata/weather.php?lang=tc&dataType=';
 const $ = s => document.querySelector(s);
 const LS = {
@@ -564,7 +585,7 @@ const LS = {
   set(k, v){ try{ localStorage.setItem('ws_'+k, JSON.stringify(v)); }catch(e){} }
 };
 /* ---------- 設定 ---------- */
-const SET_DEF = {lang:'zh', clock:'24', unit:'C', anim:true, font:'m', refresh:10,
+const SET_DEF = {lang:'zh', clock:'24', unit:'C', anim:true, font:'m', refresh:10, card:'light', shadow:false, sub:'std', dim:'0', hc:false,
   home:{feel:true, chips:true, tc:true, tips:true, flw:true, fnd:true},
   alerts:{on:false, tc:true, rain:true, ts:true, hot:true, cold:true, aq:true, other:true}};
 const SET = Object.assign({}, SET_DEF, LS.get('set', {}));
@@ -2013,12 +2034,21 @@ const PLAY_URL = 'https://play.google.com/store/apps/details?id=com.dictastar.we
 function syncSettingsUI(){
   document.querySelectorAll('.seg[data-set]').forEach(g => g.querySelectorAll('button').forEach(b => b.classList.toggle('on', String(SET[g.dataset.set]) === b.dataset.v)));
   $('#animOn').checked = SET.anim;
+  $('#hcOn').checked = !!SET.hc; $('#shadowOn').checked = !!SET.shadow; $('#rdGrp').classList.toggle('off', !!SET.hc);
   document.querySelectorAll('[data-home]').forEach(c => c.checked = !!SET.home[c.dataset.home]);
   $('#alOn').checked = SET.alerts.on;
   document.querySelectorAll('[data-al]').forEach(c => { c.checked = !!SET.alerts[c.dataset.al]; c.disabled = !SET.alerts.on; });
   $('#alList').classList.toggle('off', !SET.alerts.on);
   $('#btnRate').hidden = !isNative();
   $('#btnAdPrivacy').hidden = !isNative(); // App 版：開啟 Google 同意管理（UMP）的私隱選項表單
+}
+function applyRead(){
+  const hc = !!SET.hc, b = document.body;
+  b.classList.toggle('hc', hc);
+  b.classList.toggle('card-dark', !hc && SET.card === 'dark');
+  b.classList.toggle('txt-shadow', hc || !!SET.shadow);
+  b.classList.toggle('sub-bold', !hc && SET.sub === 'bold');
+  document.documentElement.style.setProperty('--dimA', hc ? .3 : ({'0':0,'1':.15,'2':.28,'3':.42}[SET.dim] || 0));
 }
 function applyFont(){ document.documentElement.style.setProperty('--z', {m:1, l:1.12, xl:1.25}[SET.font] || 1); requestAnimationFrame(padBottom); }
 function applyHome(){
@@ -2035,11 +2065,14 @@ document.querySelectorAll('.seg[data-set]').forEach(g => g.addEventListener('cli
   if (SET[k] === v) return;
   SET[k] = v; saveSet(); syncSettingsUI();
   if (k === 'font') applyFont();
+  if (k === 'card' || k === 'sub' || k === 'dim'){ applyRead(); return; }
   if (k === 'refresh') applyRefresh();
   if (k === 'lang'){ applyLang(); load(); }
   else rerenderAll();
 }));
 $('#animOn').onchange = e => { SET.anim = e.target.checked; saveSet(); fx.setup(theme); };
+$('#hcOn').onchange = e => { SET.hc = e.target.checked; saveSet(); syncSettingsUI(); applyRead(); };
+$('#shadowOn').onchange = e => { SET.shadow = e.target.checked; saveSet(); applyRead(); };
 document.querySelectorAll('[data-home]').forEach(c => c.onchange = () => { SET.home[c.dataset.home] = c.checked; saveSet(); render(); });
 $('#alOn').onchange = async e => {
   if (e.target.checked && !(await ensurePerm())){ e.target.checked = false; return; }
@@ -2155,7 +2188,9 @@ const STATIC_EN = {
 '背景動畫':'Background animation','主頁顯示項目':'Home screen items','體感溫度':'Feels like','濕度、紫外線、降雨概率、空氣質素':'Humidity, UV, rain chance, air quality',
 '特別天氣提示':'Special weather tips','本港天氣預報':'Local forecast','九天天氣預報':'9-day forecast','自動更新頻率':'Auto refresh','10 分鐘':'10 min','30 分鐘':'30 min','60 分鐘':'60 min',
 '重設 App':'Reset app','✉️ 意見回饋':'✉️ Feedback','⭐ 為 App 評分':'⭐ Rate the app','📄 私隱政策':'📄 Privacy policy',
-'搜尋全世界的城市或國家':'Search cities or countries worldwide','🛡️ 廣告私隱選項':'🛡️ Ad privacy options','重設示範廣告狀態':'Reset demo ad state',
+'搜尋全世界的城市或國家':'Search cities or countries worldwide',
+'閱讀清晰度':'Readability','高對比模式':'High contrast mode','卡片樣式':'Card style','淺色':'Light','深色':'Dark','文字陰影':'Text shadow','小字清晰度':'Small text','加深':'Bolder',
+'背景暗層':'Background dimming','無':'None','輕':'Light','中':'Medium','重':'Strong','開啟高對比模式後，卡片會改為接近不透明的深色，其他清晰度選項暫時不起作用。':'High contrast mode uses nearly solid dark cards; the other readability options are paused while it is on.','🛡️ 廣告私隱選項':'🛡️ Ad privacy options','重設示範廣告狀態':'Reset demo ad state',
 '看廣告免廣告 3 日':'Watch an ad: 3 days ad-free','開始觀看':'Start watching','中途關閉廣告將不會獲得獎勵。免廣告期間不能再次觀看。':'Closing the ad early gives no reward. You can’t watch again while ad-free.',
 '關閉（不會獲得獎勵）':'Close (no reward)','示範廣告':'Demo ad','網頁版示範：正式 App 版會播放真實廣告':'Web demo: the app shows a real ad','購買 HK$15（示範）':'Buy HK$15 (demo)',
 '🌀 熱帶氣旋路徑':'🌀 Tropical Cyclone Track','熱帶氣旋路徑':'Tropical cyclone track',
@@ -2458,7 +2493,7 @@ $('#cityFc').addEventListener('click', e => {
 });
 
 try{ Object.keys(localStorage).filter(k => k.startsWith('ws_wk_')).forEach(k => localStorage.removeItem(k)); }catch(e){}
-applyFont(); applyLang(); syncSettingsUI();
+applyFont(); applyRead(); applyLang(); syncSettingsUI();
 /* ---------- 下拉更新 ---------- */
 (() => {
   const el = $('#ptr'), txt = $('#ptrT'), TH = 64;

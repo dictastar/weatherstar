@@ -455,7 +455,8 @@ select,input[type=time]{font-size:16px;padding:8px 10px;border-radius:10px;borde
   <div class="sec">
     <button class="lirow" id="btnFeedback">✉️ 意見回饋<span>›</span></button>
     <button class="lirow" id="btnRate" hidden>⭐ 為 App 評分<span>›</span></button>
-    <a class="lirow" id="lnkPrivacy" href="https://dictastar.github.io/" target="_blank" rel="noopener">📄 私隱政策<span>›</span></a>
+    <button class="lirow" id="btnAdPrivacy" hidden>🛡️ 廣告私隱選項<span>›</span></button>
+    <a class="lirow" id="lnkPrivacy" href="https://dictastar.github.io/weatherstar-privacy.html" target="_blank" rel="noopener">📄 私隱政策<span>›</span></a>
   </div>
   <div class="sec">
     <h4>關於</h4>
@@ -549,7 +550,7 @@ select,input[type=time]{font-size:16px;padding:8px 10px;border-radius:10px;borde
 <div class="toast" id="toast"></div>
 
 <script>
-const VERSION = 'v0.11.1';
+const VERSION = 'v0.11.2';
 const API = 'https://data.weather.gov.hk/weatherAPI/opendata/weather.php?lang=tc&dataType=';
 const $ = s => document.querySelector(s);
 const LS = {
@@ -1999,6 +2000,7 @@ function syncSettingsUI(){
   document.querySelectorAll('[data-al]').forEach(c => { c.checked = !!SET.alerts[c.dataset.al]; c.disabled = !SET.alerts.on; });
   $('#alList').classList.toggle('off', !SET.alerts.on);
   $('#btnRate').hidden = !isNative();
+  $('#btnAdPrivacy').hidden = !isNative(); // App 版：開啟 Google 同意管理（UMP）的私隱選項表單
 }
 function applyFont(){ document.documentElement.style.setProperty('--z', {m:1, l:1.12, xl:1.25}[SET.font] || 1); requestAnimationFrame(padBottom); }
 function applyHome(){
@@ -2135,7 +2137,7 @@ const STATIC_EN = {
 '背景動畫':'Background animation','主頁顯示項目':'Home screen items','體感溫度':'Feels like','濕度、紫外線、降雨概率、空氣質素':'Humidity, UV, rain chance, air quality',
 '特別天氣提示':'Special weather tips','本港天氣預報':'Local forecast','九天天氣預報':'9-day forecast','自動更新頻率':'Auto refresh','10 分鐘':'10 min','30 分鐘':'30 min','60 分鐘':'60 min',
 '重設 App':'Reset app','✉️ 意見回饋':'✉️ Feedback','⭐ 為 App 評分':'⭐ Rate the app','📄 私隱政策':'📄 Privacy policy',
-'搜尋全世界的城市或國家':'Search cities or countries worldwide','重設示範廣告狀態':'Reset demo ad state',
+'搜尋全世界的城市或國家':'Search cities or countries worldwide','🛡️ 廣告私隱選項':'🛡️ Ad privacy options','重設示範廣告狀態':'Reset demo ad state',
 '看廣告免廣告 3 日':'Watch an ad: 3 days ad-free','開始觀看':'Start watching','中途關閉廣告將不會獲得獎勵。免廣告期間不能再次觀看。':'Closing the ad early gives no reward. You can’t watch again while ad-free.',
 '關閉（不會獲得獎勵）':'Close (no reward)','示範廣告':'Demo ad','網頁版示範：正式 App 版會播放真實廣告':'Web demo: the app shows a real ad','購買 HK$15（示範）':'Buy HK$15 (demo)',
 '🌀 熱帶氣旋路徑':'🌀 Tropical Cyclone Track','熱帶氣旋路徑':'Tropical cyclone track',

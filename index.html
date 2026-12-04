@@ -15,7 +15,7 @@
   --bg1:#3a8ee8; --bg2:#1f5fc4; --ad-h:64px;
 }
 *{box-sizing:border-box;margin:0;padding:0}
-html,body{height:100%;overscroll-behavior-y:none}
+html,body{height:100%;overscroll-behavior:none}
 body{
   font-family:-apple-system,"PingFang HK","Noto Sans TC","Microsoft JhengHei",sans-serif;
   color:var(--fg); background:var(--bg2); -webkit-tap-highlight-color:transparent; overflow-x:hidden;
@@ -577,7 +577,7 @@ select,input[type=time]{font-size:16px;padding:8px 10px;border-radius:10px;borde
 <div id="ptr"><i>⟳</i><span id="ptrT">下拉更新</span></div>
 
 <script>
-const VERSION = 'v0.11.4';
+const VERSION = 'v0.11.5';
 const API = 'https://data.weather.gov.hk/weatherAPI/opendata/weather.php?lang=tc&dataType=';
 const $ = s => document.querySelector(s);
 const LS = {
@@ -688,10 +688,18 @@ function applyTheme(t){
 
 /* ---------- 動畫效果 ---------- */
 /* ---------- 穩定畫面尺寸：網址列伸縮時不重畫 ---------- */
-const VP = { w: innerWidth, h: Math.max(innerHeight, document.documentElement.clientHeight) };
-function vpUpdate(){ // 只在闊度改變，或高度變得更高時才回傳 true
-  const w = innerWidth, h = Math.max(innerHeight, document.documentElement.clientHeight);
+const TOUCH = matchMedia('(pointer:coarse)').matches;
+function fullH(){ // 手機：一開始就用螢幕最大高度，網址列伸縮時背景大小不變
+  const base = Math.max(innerHeight, document.documentElement.clientHeight);
+  if (!TOUCH || !screen) return base;
+  const portrait = innerHeight >= innerWidth, a = screen.width || 0, b = screen.height || 0;
+  return Math.max(base, portrait ? Math.max(a, b) : Math.min(a, b));
+}
+const VP = { w: innerWidth, h: fullH() };
+function vpUpdate(){ // 手機只在闊度改變（轉向）時重畫；電腦在高度改變時亦重畫
+  const w = innerWidth, h = fullH();
   if (w !== VP.w){ VP.w = w; VP.h = h; return true; }
+  if (!TOUCH && Math.abs(h - VP.h) > 1){ VP.h = h; return true; }
   if (h > VP.h + 1){ VP.h = h; return true; }
   return false;
 }
@@ -2513,6 +2521,7 @@ applyFont(); applyRead(); applyLang(); syncSettingsUI();
   document.addEventListener('touchmove', e => {
     if (!st) return;
     const dx = e.touches[0].clientX - st.x, dy = e.touches[0].clientY - st.y;
+    if (d === 0 && dy > 0 && dy <= 4 && Math.abs(dx) <= dy){ if (e.cancelable) e.preventDefault(); return; } // iPhone：一開始就阻止彈性拉動
     if (d === 0 && (dy <= 4 || Math.abs(dx) > dy)){ if (dy < 0 || Math.abs(dx) > 8) st = null; return; }
     if (window.scrollY > 0){ st = null; hide(); return; }
     d = Math.min(110, dy * 0.5);
